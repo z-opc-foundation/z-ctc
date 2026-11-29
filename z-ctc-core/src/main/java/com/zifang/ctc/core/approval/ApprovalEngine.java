@@ -121,6 +121,14 @@ public class ApprovalEngine {
         if (steps == null || steps.isEmpty()) {
             throw new ApprovalException(ApprovalException.INVALID_PARAM, "审批节点快照必填");
         }
+        // 机器端点/宿主快照可能不带 state —— 票的初始节点态在此归一:
+        // 首节点 PENDING (act 的裁决门槛), 其余 WAITING (推进时才转 PENDING)。
+        for (int i = 0; i < steps.size(); i++) {
+            ApprovalNodeStep step = steps.get(i);
+            if (!hasText(step.getState())) {
+                step.setState(i == 0 ? ApprovalNodeStep.STATE_PENDING : ApprovalNodeStep.STATE_WAITING);
+            }
+        }
         Instant now = Instant.now();
         ApprovalTicketDO entity = new ApprovalTicketDO();
         entity.setId(UUID.randomUUID().toString());

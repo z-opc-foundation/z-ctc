@@ -67,6 +67,8 @@ public class DataRuleController {
 
     /**
      * 下发端点 (机器对机器): AK 过滤器验签放行后到达, 身份头已被覆盖为 AK 绑定值。
+     * X-AK-App-Code 由过滤器以 request attribute 注入 (AK 绑定的板块编码),
+     * 不得借他人 AK 读别板块规则。
      */
     @GetMapping("/for")
     @NoLogin
@@ -77,7 +79,15 @@ public class DataRuleController {
             @RequestParam("userId")
             @BizParam(name = "userId", type = BizField.FieldType.STRING, description = "用户标识", position = BizParam.Position.QUERY) String userId,
             @RequestParam(value = "objectCode", required = false)
-            @BizParam(name = "objectCode", type = BizField.FieldType.STRING, description = "数据对象编码 (可选)", position = BizParam.Position.QUERY) String objectCode) {
+            @BizParam(name = "objectCode", type = BizField.FieldType.STRING, description = "数据对象编码 (可选)", position = BizParam.Position.QUERY) String objectCode,
+            jakarta.servlet.http.HttpServletRequest request) {
+        Object appAttr = request.getAttribute("X-AK-App-Code");
+        String akAppCode = appAttr == null ? null : String.valueOf(appAttr);
+        if (akAppCode != null && !akAppCode.trim().isEmpty()
+                && !akAppCode.trim().equals(appCode == null ? "" : appCode.trim())) {
+            return Result.<List<DataRuleDO>>fail("AK 归属板块 " + akAppCode.trim()
+                    + " 无权读取板块 " + appCode + " 的数据规则").code(51305);
+        }
         try {
             return Result.success(dataRuleService.forUser(appCode, userId, objectCode));
         } catch (IllegalArgumentException ex) {

@@ -92,6 +92,9 @@ public class AkAccessFilter extends OncePerRequestFilter {
             reject(response, 403, 51303, "AK scope 拒绝访问");
             return;
         }
+        // 板块归属用 attribute 透传: header 覆盖 (TrustedCallerRequest) 在后续 filter
+        // 重新包装 request 时会被脱壳丢失, attribute 直落底层 request 不受包装影响。
+        request.setAttribute("X-AK-App-Code", identity.getAppCode());
         ContentCachingRequestWrapper cachedRequest = new ContentCachingRequestWrapper(request, 65536);
         ContentCachingResponseWrapper cachedResponse = new ContentCachingResponseWrapper(response);
         com.zifang.ctc.core.ak.model.AkCallLogInput input = new com.zifang.ctc.core.ak.model.AkCallLogInput();
@@ -161,6 +164,9 @@ public class AkAccessFilter extends OncePerRequestFilter {
             }
             if ("X-Actor-Name".equalsIgnoreCase(name)) {
                 return identity.getOwnerName();
+            }
+            if ("X-AK-App-Code".equalsIgnoreCase(name)) {
+                return identity.getAppCode();
             }
             return super.getHeader(name);
         }

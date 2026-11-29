@@ -87,4 +87,19 @@ public interface ZCtcClient {
     java.util.List<java.util.Map<String, Object>> approvalTickets(String token, String bizType,
                                                                   String bizRef, String status,
                                                                   int pageNum, int pageSize);
+
+    // ========== 审批机器变体 (AK 签名; UI 用户走的 SSO 端点不能挂 AK protect-paths, 故单独开 /machine) ==========
+
+    /**
+     * 机器开票: AK 签名 POST /api/ctc/v1/approval/machine/apply。
+     * applyRequest 为 camelCase body: {templateCode, bizType, bizRef, bizName, bizRole, title, reason,
+     * steps:[{name, mode: SEQUENTIAL/ANY, approverIds:[], approverNames:[]}]}。
+     *
+     * @return {id (UUID), code, status, currentNode, ...}
+     */
+    java.util.Map<String, Object> applyApprovalMachine(String akCode, String hmacKey,
+                                                       java.util.Map<String, Object> applyRequest);
+
+    /** 机器查票: AK 签名 GET /api/ctc/v1/approval/machine/detail?id= (按票 UUID)。 */
+    java.util.Map<String, Object> approvalTicketDetailMachine(String akCode, String hmacKey, String ticketId);
 }

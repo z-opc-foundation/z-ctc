@@ -192,6 +192,60 @@ public class RemoteZCtcClient implements ZCtcClient {
         return JsonUtil.fromJson(JsonUtil.toJson(data), new TypeReference<java.util.List<java.util.Map<String, Object>>>() {});
     }
 
+    @Override
+    public java.util.Map<String, Object> applyApprovalMachine(String akCode, String hmacKey,
+                                                              java.util.Map<String, Object> applyRequest) {
+        String path = "/api/ctc/v1/approval/machine/apply";
+        Map<String, String> headers = akSignedHeaders(akCode, hmacKey, "POST", path);
+        StringBuilder body = new StringBuilder("{");
+        body.append("\"templateCode\":").append(JsonUtil.toJson(str(applyRequest, "templateCode")));
+        body.append(",\"bizType\":").append(JsonUtil.toJson(str(applyRequest, "bizType")));
+        body.append(",\"bizRef\":").append(JsonUtil.toJson(str(applyRequest, "bizRef")));
+        body.append(",\"bizName\":").append(JsonUtil.toJson(str(applyRequest, "bizName")));
+        body.append(",\"bizRole\":").append(JsonUtil.toJson(str(applyRequest, "bizRole")));
+        body.append(",\"title\":").append(JsonUtil.toJson(str(applyRequest, "title")));
+        body.append(",\"reason\":").append(JsonUtil.toJson(str(applyRequest, "reason")));
+        body.append(",\"steps\":").append(JsonUtil.toJson(
+                applyRequest == null || applyRequest.get("steps") == null
+                        ? new java.util.ArrayList<>() : applyRequest.get("steps")));
+        body.append("}");
+        Object data = call("POST", path, null, headers, body.toString());
+        return data == null ? new java.util.LinkedHashMap<>() : (java.util.Map<String, Object>) JsonUtil.fromJson(
+                JsonUtil.toJson(data), new TypeReference<java.util.Map<String, Object>>() {});
+    }
+
+    @Override
+    public java.util.Map<String, Object> approvalTicketDetailMachine(String akCode, String hmacKey, String ticketId) {
+        String path = "/api/ctc/v1/approval/machine/detail?id=" + urlEncode(ticketId);
+        Map<String, String> headers = akSignedHeaders(akCode, hmacKey, "GET", path);
+        Object data = call("GET", path, null, headers, null);
+        return data == null ? new java.util.LinkedHashMap<>() : (java.util.Map<String, Object>) JsonUtil.fromJson(
+                JsonUtil.toJson(data), new TypeReference<java.util.Map<String, Object>>() {});
+    }
+
+    /** AK 机器头: hmacKey 非空自动加签 (签名串 = akCode\n+ts\n+METHOD\n+URI含query, 与服务端过滤器对齐)。 */
+    private static Map<String, String> akSignedHeaders(String akCode, String hmacKey,
+                                                       String method, String pathWithQuery) {
+        if (hmacKey == null || hmacKey.trim().isEmpty()) {
+            return Collections.singletonMap("X-AK", akCode);
+        }
+        long ts = System.currentTimeMillis();
+        String toSign = akCode + "\n" + ts + "\n" + method + "\n" + pathWithQuery;
+        Map<String, String> headers = new java.util.LinkedHashMap<>();
+        headers.put("X-AK", akCode);
+        headers.put("X-Timestamp", String.valueOf(ts));
+        headers.put("X-Signature", hmacSha256Hex(hmacKey, toSign));
+        return headers;
+    }
+
+    private static String str(java.util.Map<String, Object> body, String key) {
+        if (body == null) {
+            return null;
+        }
+        Object value = body.get(key);
+        return value == null ? null : String.valueOf(value);
+    }
+
     // ========== HTTP 工具 ==========
 
     private List<ZCtcResource> list(String path, String token) {
