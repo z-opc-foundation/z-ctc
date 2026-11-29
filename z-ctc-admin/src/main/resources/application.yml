@@ -211,3 +211,13 @@ logging:
     org.springframework: INFO
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# ── ctc AK 保护链路 (2026-11-29): 独立部署形态也要挂——
+# /api/ctc/v1/data-rules/for 与 /api/ctc/v1/approval/machine/** 都是 @NoLogin 机器端点,
+# 不挂 AkAccessFilter 就等于集群内任何 Pod 可裸调 (读别板块数据规则/代开审批票)。
+# 板块 AK 的授权域即其 appCode, scope 由资产上报接口清单生成。
+ctc:
+  ak:
+    enabled: true
+    protect-paths: /api/ctc/v1/data-rules/for,/api/ctc/v1/approval/machine/
+    sign-skew-seconds: 300
