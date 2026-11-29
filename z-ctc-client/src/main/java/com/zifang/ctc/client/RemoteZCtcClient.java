@@ -135,6 +135,63 @@ public class RemoteZCtcClient implements ZCtcClient {
         }
     }
 
+    @Override
+    public java.util.Map<String, Object> applyApproval(String token, String templateCode, String bizType,
+                                                       String bizRef, String bizName, String bizRole,
+                                                       String title, String reason,
+                                                       java.util.List<String> resourceCodes,
+                                                       java.util.List<java.util.Map<String, Object>> steps) {
+        StringBuilder body = new StringBuilder("{");
+        body.append("\"templateCode\":").append(JsonUtil.toJson(templateCode));
+        body.append(",\"bizType\":").append(JsonUtil.toJson(bizType));
+        body.append(",\"bizRef\":").append(JsonUtil.toJson(bizRef));
+        body.append(",\"bizName\":").append(JsonUtil.toJson(bizName));
+        body.append(",\"bizRole\":").append(JsonUtil.toJson(bizRole));
+        body.append(",\"title\":").append(JsonUtil.toJson(title));
+        body.append(",\"reason\":").append(JsonUtil.toJson(reason));
+        body.append(",\"resourceCodes\":").append(JsonUtil.toJson(resourceCodes == null ? new java.util.ArrayList<>() : resourceCodes));
+        body.append(",\"steps\":").append(JsonUtil.toJson(steps == null ? new java.util.ArrayList<>() : steps));
+        body.append("}");
+        Object data = call("POST", "/api/ctc/v1/approval/tickets/apply", token, null, body.toString());
+        return data == null ? new java.util.LinkedHashMap<>() : (java.util.Map<String, Object>) JsonUtil.fromJson(
+                JsonUtil.toJson(data), new TypeReference<java.util.Map<String, Object>>() {});
+    }
+
+    @Override
+    public java.util.Map<String, Object> approvalTicketDetail(String token, String idOrCode) {
+        Object data = call("GET", "/api/ctc/v1/approval/tickets/detail?id=" + urlEncode(idOrCode), token, null, null);
+        return data == null ? new java.util.LinkedHashMap<>() : (java.util.Map<String, Object>) JsonUtil.fromJson(
+                JsonUtil.toJson(data), new TypeReference<java.util.Map<String, Object>>() {});
+    }
+
+    @Override
+    public java.util.Map<String, Object> actApproval(String token, Long ticketId, boolean approve, String comment) {
+        String body = "{\"id\":" + ticketId + ",\"approve\":" + approve
+                + ",\"comment\":" + JsonUtil.toJson(comment == null ? "" : comment) + "}";
+        Object data = call("POST", "/api/ctc/v1/approval/tickets/act", token, null, body);
+        return data == null ? new java.util.LinkedHashMap<>() : (java.util.Map<String, Object>) JsonUtil.fromJson(
+                JsonUtil.toJson(data), new TypeReference<java.util.Map<String, Object>>() {});
+    }
+
+    @Override
+    public java.util.List<java.util.Map<String, Object>> approvalTickets(String token, String bizType,
+                                                                         String bizRef, String status,
+                                                                         int pageNum, int pageSize) {
+        StringBuilder body = new StringBuilder("{");
+        body.append("\"view\":\"all\"");
+        body.append(",\"status\":").append(JsonUtil.toJson(status == null ? "" : status));
+        body.append(",\"keyword\":").append(JsonUtil.toJson(bizType == null ? "" : bizType
+                + (bizRef == null || bizRef.trim().isEmpty() ? "" : " " + bizRef)));
+        body.append(",\"current\":").append(Math.max(1, pageNum));
+        body.append(",\"size\":").append(Math.max(1, Math.min(pageSize, 100)));
+        body.append("}");
+        Object data = call("POST", "/api/ctc/v1/approval/tickets/page", token, null, body.toString());
+        if (data == null) {
+            return new java.util.ArrayList<>();
+        }
+        return JsonUtil.fromJson(JsonUtil.toJson(data), new TypeReference<java.util.List<java.util.Map<String, Object>>>() {});
+    }
+
     // ========== HTTP 工具 ==========
 
     private List<ZCtcResource> list(String path, String token) {

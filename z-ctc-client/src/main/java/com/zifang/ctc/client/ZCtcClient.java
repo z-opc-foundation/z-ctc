@@ -62,4 +62,29 @@ public interface ZCtcClient {
      */
     List<ZCtcDataRule> fetchUserDataRules(String akCode, String hmacKey,
                                           String appCode, String userId, String objectCode);
+
+    // ========== 审批 (ctc 自带审批引擎; 板块经 SDK 发起/查询/审批, 2026-11-29) ==========
+
+    /**
+     * 发起审批。steps 为宿主已展开审批人集合的节点快照
+     * (List&lt;Map&gt;: {name, mode: SEQUENTIAL/ANY, approvers:[{id,name}]}, 可空=听模板)。
+     *
+     * @return 票视图 (code/status/currentNode 等)
+     */
+    java.util.Map<String, Object> applyApproval(String token, String templateCode, String bizType,
+                                                String bizRef, String bizName, String bizRole,
+                                                String title, String reason,
+                                                java.util.List<String> resourceCodes,
+                                                java.util.List<java.util.Map<String, Object>> steps);
+
+    /** 票详情 (含节点快照与决策记录)。 */
+    java.util.Map<String, Object> approvalTicketDetail(String token, String idOrCode);
+
+    /** 审批动作 (approve=true 通过 / false 驳回)。 */
+    java.util.Map<String, Object> actApproval(String token, Long ticketId, boolean approve, String comment);
+
+    /** 票分页 (bizType/bizRef/status 可空过滤)。 */
+    java.util.List<java.util.Map<String, Object>> approvalTickets(String token, String bizType,
+                                                                  String bizRef, String status,
+                                                                  int pageNum, int pageSize);
 }
