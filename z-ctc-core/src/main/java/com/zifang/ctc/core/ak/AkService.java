@@ -44,6 +44,18 @@ public interface AkService {
     /** 验签：拿明文 secret 换身份；无效抛 {@link AkException}。 */
     AkIdentity verify(String secret);
 
+    /** 按AK编码取身份（HMAC 签名链路用: 编码公开, 持有密钥的事实由签名本身证明） */
+    AkIdentity verifyByCode(String akCode);
+
+    /**
+     * 验 HMAC 签名: signature = hex(HMAC-SHA256(hmacKey, akCode\n+timestamp\n+METHOD\n+URI)),
+     * 时间戳毫秒, 容忍 ±skew 秒钟偏移。验过返回身份; 编码/时间戳/签名任一无效抛 AkException。
+     */
+    AkIdentity verifySigned(String akCode, String timestamp, String method, String uri, String signature);
+
+    /** 该 AK 是否强制签名 (sign_required=1 时拒绝裸密钥请求); 编码不存在返回 false */
+    boolean signatureRequired(String akCode);
+
     /** scope 授权：空 scope 一律拒绝（默认拒绝，不解释成不限制）。 */
     boolean authorize(AkIdentity identity, String domain, String action, String resource);
 

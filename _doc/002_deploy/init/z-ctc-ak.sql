@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS `z_ctc_ak`
     `owner_id`    VARCHAR(64)  NULL COMMENT '归属人标识',
     `owner_name`  VARCHAR(128) NULL COMMENT '归属人姓名',
     `secret_hash` VARCHAR(128) NOT NULL COMMENT '密钥哈希（SHA-256），不存明文',
+    `app_code`    VARCHAR(64)  NULL COMMENT '绑定板块 appCode（2026-11-29 加，空=平台级不绑板块）',
+    `hmac_key`    VARCHAR(128) NULL COMMENT 'HMAC 签名密钥（64 hex，签发响应一次性给出，验签需要故需可读存储）',
+    `sign_required` INT        NOT NULL DEFAULT 0 COMMENT '是否强制签名 0/1（1 时拒绝裸密钥请求）',
     `status`      INT          NOT NULL DEFAULT 1 COMMENT '状态 1-启用',
     `is_deleted`  INT          NOT NULL DEFAULT 0 COMMENT '逻辑删除',
     `create_by`   VARCHAR(64)  NULL,
@@ -67,3 +70,9 @@ CREATE TABLE IF NOT EXISTS `z_ctc_ak_call_log`
     KEY `idx_z_ctc_ak_log_detail` (`tenant_code`, `id`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
+
+-- 2026-11-29 迁移（存量库执行; 新装库由上面 CREATE 直接带全列）:
+-- ALTER TABLE `z_ctc_ak`
+--     ADD COLUMN `app_code` VARCHAR(64) NULL COMMENT '绑定板块 appCode（空=平台级不绑板块）' AFTER `owner_name`,
+--     ADD COLUMN `hmac_key` VARCHAR(128) NULL COMMENT 'HMAC 签名密钥' AFTER `secret_hash`,
+--     ADD COLUMN `sign_required` INT NOT NULL DEFAULT 0 COMMENT '是否强制签名 0/1' AFTER `hmac_key`;

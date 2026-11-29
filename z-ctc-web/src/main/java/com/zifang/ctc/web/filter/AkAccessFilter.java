@@ -58,13 +58,37 @@ public class AkAccessFilter extends OncePerRequestFilter {
             FilterChain chain) throws ServletException, IOException {
         long started = System.currentTimeMillis();
         AkIdentity identity;
-        try {
-            identity = accessService.verify(request.getHeader("X-AK"));
-        } catch (RuntimeException ex) {
-            reject(response, 401, 51301, "AK 无效");
-            return;
+        String akHeader = request.getHeader("X-AK");
+        String signature = request.getHeader("X-Signature");
+        if (signature != null && !signature.trim().isEmpty()) {
+            // 签名链路: X-AK 携带 AK 编码 (非密钥), 持有密钥的事实由 X-Signature 证明。
+            // signature = hex(HMAC-SHA256(hmacKey, akCode\n+timestamp\n+METHOD\n+URI))
+            try {
+                // 签名串的 URI 含 query string (与板块侧 SDK 对齐: /path?a=b 整体参与签名)
+                String signedUri = request.getRequestURI()
+                        + (request.getQueryString() == null ? "" : "?" + request.getQueryString());
+                identity = accessService.verifySigned(akHeader,
+                        request.getHeader("X-Timestamp"), request.getMethod(), signedUri, signature);
+            } catch (RuntimeException ex) {
+                reject(response, 401, 51302, "AK 签名无效: " + ex.getMessage());
+                return;
+            }
+        } else {
+            if (accessService.signatureRequired(akHeader)) {
+                reject(response, 401, 51304, "该 AK 已开启强制签名, 需携带 X-Timestamp/X-Signature");
+                return;
+            }
+            try {
+                identity = accessService.verify(akHeader);
+            } catch (RuntimeException ex) {
+                reject(response, 401, 51301, "AK 无效");
+                return;
+            }
         }
-        if (!accessService.authorize(identity, domain, "CALL", request.getRequestURI())) {
+        // 绑板块的 AK 授权域就是其板块 appCode; 平台级 AK 用配置的 domain
+        String scopeDomain = identity.getAppCode() == null || identity.getAppCode().trim().isEmpty()
+                ? domain : identity.getAppCode().trim();
+        if (!accessService.authorize(identity, scopeDomain, "CALL", request.getRequestURI())) {
             reject(response, 403, 51303, "AK scope 拒绝访问");
             return;
         }

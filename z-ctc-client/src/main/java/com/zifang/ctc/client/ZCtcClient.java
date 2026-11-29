@@ -1,6 +1,7 @@
 package com.zifang.ctc.client;
 
 import com.zifang.ctc.client.model.ZCtcResource;
+import com.zifang.ctc.client.model.ZCtcDataRule;
 import com.zifang.ctc.client.model.ZCtcUserGrant;
 
 import java.util.List;
@@ -44,4 +45,21 @@ public interface ZCtcClient {
 
     /** 取消直挂。 */
     void revokeUserResource(String token, Long userId, Long resourceId);
+
+    // ========== 数据权限规则 (4A 存规则, 板块自行求值; 2026-11-29) ==========
+
+    /**
+     * 规则查询 (SSO 登录态)。appCode/objectCode/userId 可空过滤。
+     */
+    List<ZCtcDataRule> listDataRules(String token, String appCode, String objectCode, String userId);
+
+    /**
+     * 下发: 某板块某用户 (可选某对象) 的生效规则 — 走 AK 机器链路。
+     *
+     * <p>akCode 走 {@code X-AK} 头; hmacKey 非空时自动加签
+     * ({@code X-Timestamp/X-Signature = hex(HMAC-SHA256(hmacKey, akCode\n+ts\n+METHOD\n+URI))}),
+     * 绑板块且开了强制签名的 AK 必须传 hmacKey。
+     */
+    List<ZCtcDataRule> fetchUserDataRules(String akCode, String hmacKey,
+                                          String appCode, String userId, String objectCode);
 }

@@ -27,11 +27,14 @@ import com.zifang.ctc.core.ak.mapper.AkScopeMapper;
 import com.zifang.ctc.core.ak.entity.AkDO;
 import com.zifang.ctc.core.ak.mapper.AkMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -61,6 +64,11 @@ public class AkServiceImpl implements AkService {
     private AkScopeMapper scopeMapper;
     private AkCallLogMapper callLogMapper;
     private AkScopeCatalog scopeCatalog = new DefaultAkScopeCatalog();
+
+    /** 签名时间戳容忍偏移 (秒) */
+    @Value("${ctc.ak.sign-skew-seconds:300}")
+    private long signSkewSeconds = 300L;
+
 
     /** 只装台账（scope 与调用日志后挂）。 */
     public AkServiceImpl(AkMapper akMapper) {
@@ -99,6 +107,7 @@ public class AkServiceImpl implements AkService {
                 wrapper.eq("owner_type", normalizeFilter(params.getOwnerType()));
             }
             if (hasText(params.getOwnerName())) wrapper.like("owner_name", params.getOwnerName().trim());
+            if (hasText(params.getAppCode())) wrapper.eq("app_code", params.getAppCode().trim());
         }
         List<AkRecord> out = new ArrayList<>();
         for (AkDO row : akMapper.selectList(wrapper)) out.add(toRecord(row));
@@ -119,6 +128,7 @@ public class AkServiceImpl implements AkService {
                 wrapper.eq("owner_type", normalizeFilter(params.getOwnerType()));
             }
             if (hasText(params.getOwnerName())) wrapper.like("owner_name", params.getOwnerName().trim());
+            if (hasText(params.getAppCode())) wrapper.eq("app_code", params.getAppCode().trim());
         }
         List<AkRecord> out = new ArrayList<>();
         for (AkDO row : akMapper.selectList(wrapper)) out.add(toRecord(row));
@@ -151,8 +161,26 @@ public class AkServiceImpl implements AkService {
         if (dup != null && dup > 0) throw new AkException(
                 AkException.AK_DUPLICATE_NAME, "同归属下 AK 名称重复: " + name);
         List<AkScope> scopes = normalizeScopes(payload.getScopesByDomain(), false);
+        String appCode = payload.getAppCode() == null ? null : payload.getAppCode().trim();
+        if (hasText(appCode)) {
+            if (!appCode.matches("[a-z0-9][a-z0-9-]{1,62}")) {
+                throw invalid("appCode 只允许小写字母/数字/中划线 (如 z-task)");
+            }
+            if (payload.getScopesByDomain() != null && !payload.getScopesByDomain().isEmpty()) {
+                for (List<AkScope> domainScopes : payload.getScopesByDomain().values()) {
+                    if (domainScopes != null) {
+                        for (AkScope scope : domainScopes) {
+                            if (scope != null && hasText(scope.getDomain()) && !appCode.equals(scope.getDomain().trim())) {
+                                throw invalid("绑定板块的 AK 只能授予本板块域 (" + appCode + ") 的 scope");
+                            }
+                        }
+                    }
+                }
+            }
+        }
         String code = "AK" + UUID.randomUUID().toString().replace("-", "").substring(0, 24).toUpperCase(Locale.ROOT);
         String secret = randomSecret();
+        String hmacKey = randomHmacKey();
         Instant now = Instant.now();
         AkDO entity = new AkDO();
         entity.setId(UUID.randomUUID().toString());
@@ -163,6 +191,9 @@ public class AkServiceImpl implements AkService {
         entity.setOwnerId(caller.getActorId());
         entity.setOwnerName(caller.getActorName());
         entity.setSecretHash(sha256Hex(secret));
+        entity.setAppCode(appCode);
+        entity.setHmacKey(hmacKey);
+        entity.setSignRequired(Boolean.TRUE.equals(payload.getSignRequired()) ? 1 : 0);
         entity.setStatus(1);
         entity.setIsDeleted(0);
         entity.setCreateBy(caller.getActorId());
@@ -173,6 +204,7 @@ public class AkServiceImpl implements AkService {
         replaceScopes(entity, scopes);
         AkRecord record = toRecord(entity);
         record.setSecret(secret);
+        record.setHmacKey(hmacKey);
         return record;
     }
 
@@ -204,6 +236,94 @@ public class AkServiceImpl implements AkService {
         return identity;
     }
 
+    private AkIdentity toIdentity(AkDO row) {
+        AkIdentity identity = new AkIdentity();
+        identity.setAkId(row.getId());
+        identity.setAkCode(row.getAkCode());
+        identity.setAkMasked(mask(row.getAkCode()));
+        identity.setTenantCode(row.getTenantCode());
+        identity.setAkName(row.getAkName());
+        identity.setOwnerType(row.getOwnerType());
+        identity.setOwnerId(row.getOwnerId());
+        identity.setOwnerName(row.getOwnerName());
+        identity.setAppCode(row.getAppCode());
+        identity.setEnabled(Integer.valueOf(1).equals(row.getStatus()));
+        return identity;
+    }
+
+    @Override
+    public AkIdentity verifyByCode(String akCode) {
+        if (!hasText(akCode)) throw invalid("AK 编码不能为空");
+        List<AkDO> rows = akMapper.selectList(new QueryWrapper<AkDO>()
+                .eq("ak_code", akCode.trim()).eq("is_deleted", 0).last("LIMIT 1"));
+        if (rows.isEmpty()) throw new AkException(AkException.AK_NOT_FOUND, "AK 无效");
+        return toIdentity(rows.get(0));
+    }
+
+    @Override
+    public AkIdentity verifySigned(String akCode, String timestamp, String method, String uri, String signature) {
+        if (!hasText(akCode) || !hasText(timestamp) || !hasText(signature)) {
+            throw invalid("签名头不全 (X-AK / X-Timestamp / X-Signature)");
+        }
+        long ts;
+        try {
+            ts = Long.parseLong(timestamp.trim());
+        } catch (NumberFormatException ex) {
+            throw invalid("X-Timestamp 必须是毫秒时间戳");
+        }
+        long skewMs = Math.max(0L, signSkewSeconds) * 1000L;
+        long now = System.currentTimeMillis();
+        if (ts < now - skewMs || ts > now + skewMs) {
+            throw invalid("签名时间戳超出容忍偏移");
+        }
+        AkDO row = akMapper.selectList(new QueryWrapper<AkDO>()
+                .eq("ak_code", akCode.trim()).eq("is_deleted", 0).last("LIMIT 1"))
+                .stream().findFirst().orElse(null);
+        if (row == null || !Integer.valueOf(1).equals(row.getStatus())) {
+            throw new AkException(AkException.AK_NOT_FOUND, "AK 无效");
+        }
+        String expected = hmacHex(row.getHmacKey(),
+                row.getAkCode() + "\n" + ts + "\n" + method + "\n" + uri);
+        byte[] want = hashBytes(expected);
+        byte[] got = hashBytes(signature.trim().toLowerCase(Locale.ROOT));
+        if (!MessageDigest.isEqual(want, got)) {
+            throw invalid("AK 签名无效");
+        }
+        return toIdentity(row);
+    }
+
+    @Override
+    public boolean signatureRequired(String akCode) {
+        if (!hasText(akCode)) return false;
+        List<AkDO> rows = akMapper.selectList(new QueryWrapper<AkDO>()
+                .eq("ak_code", akCode.trim()).eq("is_deleted", 0).last("LIMIT 1"));
+        return !rows.isEmpty() && Integer.valueOf(1).equals(rows.get(0).getSignRequired());
+    }
+
+    private static String hmacHex(String key, String payload) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec((key == null ? "" : key).getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return toHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            throw new IllegalStateException("HmacSHA256 不可用", e);
+        }
+    }
+
+    private static String randomHmacKey() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return toHex(bytes);
+    }
+
+    private static String toHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(HEX[(b >> 4) & 0xF]).append(HEX[b & 0xF]);
+        }
+        return sb.toString();
+    }
+
     @Override
     public boolean authorize(AkIdentity identity, String domain, String action, String resource) {
         if (identity == null || !identity.isEnabled() || scopeMapper == null) return false;
@@ -217,8 +337,15 @@ public class AkServiceImpl implements AkService {
                 .eq("tenant_code", identity.getTenantCode()).eq("ak_code", identity.getAkCode())
                 .eq("domain", requested.getDomain()).eq("action", requested.getAction()));
         if (rows.isEmpty()) return false; // 空 scope 默认拒绝，绝不 unrestricted。
+        String asked = requested.getResource();
         for (AkScopeDO row : rows) {
-            if ("*".equals(row.getResource()) || requested.getResource().equals(row.getResource())) return true;
+            String granted = row.getResource();
+            if ("*".equals(granted) || asked.equals(granted)) return true;
+            // 板块动态域的路径通配: "/*" = 该板块全接口, "pre/*" = 前缀内全部接口
+            if (granted != null && granted.endsWith("/*")
+                    && asked.startsWith(granted.substring(0, granted.length() - 1))) {
+                return true;
+            }
         }
         return false;
     }
@@ -245,7 +372,15 @@ public class AkServiceImpl implements AkService {
         requireCaller(caller);
         if (request == null || !hasText(request.getAkCode())) throw invalid("akCode 必填");
         AkDO bound = requireAk(request.getAkCode(), caller, true);
-        replaceScopes(bound, normalizeScopes(request.getScopesByDomain(), true));
+        List<AkScope> scopes = normalizeScopes(request.getScopesByDomain(), true);
+        if (hasText(bound.getAppCode())) {
+            for (AkScope scope : scopes) {
+                if (scope != null && hasText(scope.getDomain()) && !bound.getAppCode().equals(scope.getDomain().trim())) {
+                    throw invalid("绑定板块 (" + bound.getAppCode() + ") 的 AK 只能授予本板块域的 scope");
+                }
+            }
+        }
+        replaceScopes(bound, scopes);
     }
 
     @Override
@@ -450,6 +585,8 @@ public class AkServiceImpl implements AkService {
         record.setOwnerType(entity.getOwnerType());
         record.setOwnerId(entity.getOwnerId());
         record.setOwnerName(entity.getOwnerName());
+        record.setAppCode(entity.getAppCode());
+        record.setSignRequired(entity.getSignRequired() != null && entity.getSignRequired() == 1);
         record.setCreateTime(entity.getCreateTime());
         record.setStatus(entity.getStatus());
         Map<String, List<AkScope>> scopes = new LinkedHashMap<>();

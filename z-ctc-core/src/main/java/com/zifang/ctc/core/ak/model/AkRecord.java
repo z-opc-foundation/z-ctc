@@ -13,7 +13,10 @@ public class AkRecord {
     private String ownerName;
     private java.time.Instant createTime;
     /** 仅 create 响应返回一次；list 恒为空。 */
+    private String appCode;
     private String secret;
+    private String hmacKey;
+    private Boolean signRequired;
     private Integer status;
     private java.util.Map<String, java.util.List<com.zifang.ctc.core.ak.model.AkScope>> scopes;
 
@@ -104,5 +107,29 @@ public class AkRecord {
     public void setScopes(
             java.util.Map<String, java.util.List<com.zifang.ctc.core.ak.model.AkScope>> scopes) {
         this.scopes = scopes;
+    }
+
+    public String getAppCode() {
+        return appCode;
+    }
+
+    public void setAppCode(String appCode) {
+        this.appCode = appCode;
+    }
+
+    public String getHmacKey() {
+        return hmacKey;
+    }
+
+    public void setHmacKey(String hmacKey) {
+        this.hmacKey = hmacKey;
+    }
+
+    public Boolean getSignRequired() {
+        return signRequired;
+    }
+
+    public void setSignRequired(Boolean signRequired) {
+        this.signRequired = signRequired;
     }
 }

@@ -139,18 +139,27 @@ public final class AkCallPayloadSanitizer {
         String resource = scope.getResource() == null ? "" : scope.getResource().trim();
         if (resource.isEmpty() || resource.length() > 512
                 || !resource.matches("[A-Za-z0-9_./:*@-]+")
-                || (resource.indexOf('*') >= 0 && !resource.equals("*"))) {
+                || !wildcardAllowed(resource)) {
             throw new IllegalArgumentException("scope.resource 非法");
         }
         return new AkScope(domain, action, resource, safeName(scope.getName()));
     }
 
     private static String identifier(String value, String field) {
-        String normalized = value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
-        if (!normalized.matches("[A-Z][A-Z0-9_]{0,63}") || normalized.contains("*")) {
+        String normalized = value == null ? "" : value.trim();
+        // 2026-11-29 纳入板块动态域: 允许小写字母与中划线 (appCode 形如 z-task), 不再强制大写
+        if (!normalized.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") || normalized.contains("*")) {
             throw new IllegalArgumentException("scope." + field + " 非法");
         }
         return normalized;
+    }
+
+    /** 通配只允许裸 {@code *} (全域) 或尾部 {@code /*} (前缀通配), 其余位置出现 * 即非法 */
+    private static boolean wildcardAllowed(String resource) {
+        if (!resource.contains("*")) {
+            return true;
+        }
+        return resource.equals("*") || resource.endsWith("/*");
     }
 
     private static String safeName(String value) {

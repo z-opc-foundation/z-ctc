@@ -1,6 +1,7 @@
 package com.zifang.ctc.client;
 
 import com.zifang.ctc.client.model.ZCtcResource;
+import com.zifang.ctc.client.model.ZCtcDataRule;
 import com.zifang.ctc.client.model.ZCtcUserGrant;
 import com.zifang.util.json.JsonUtil;
 import com.zifang.util.json.define.TypeReference;
@@ -66,6 +67,72 @@ public class RemoteZCtcClient implements ZCtcClient {
     public void revokeUserResource(String token, Long userId, Long resourceId) {
         call("DELETE", "/api/ctc/authz/users/revoke-resource?userId=" + userId + "&resourceId=" + resourceId,
                 token, null, null);
+    }
+
+    @Override
+    public List<ZCtcDataRule> listDataRules(String token, String appCode, String objectCode, String userId) {
+        StringBuilder path = new StringBuilder("/api/ctc/v1/data-rules/list");
+        Object data = call("POST", path.toString(), token, null,
+                "{\"appCode\":" + JsonUtil.toJson(appCode == null ? "" : appCode)
+                        + ",\"objectCode\":" + JsonUtil.toJson(objectCode == null ? "" : objectCode)
+                        + ",\"userId\":" + JsonUtil.toJson(userId == null ? "" : userId) + "}");
+        return toDataRules(data);
+    }
+
+    @Override
+    public List<ZCtcDataRule> fetchUserDataRules(String akCode, String hmacKey,
+                                                 String appCode, String userId, String objectCode) {
+        StringBuilder path = new StringBuilder("/api/ctc/v1/data-rules/for?appCode=")
+                .append(urlEncode(appCode)).append("&userId=").append(urlEncode(userId));
+        if (objectCode != null && !objectCode.trim().isEmpty()) {
+            path.append("&objectCode=").append(urlEncode(objectCode));
+        }
+        Map<String, String> headers;
+        if (hmacKey != null && !hmacKey.trim().isEmpty()) {
+            long ts = System.currentTimeMillis();
+            String method = "GET";
+            String toSign = akCode + "\n" + ts + "\n" + method + "\n" + path.toString();
+            headers = new java.util.LinkedHashMap<>();
+            headers.put("X-AK", akCode);
+            headers.put("X-Timestamp", String.valueOf(ts));
+            headers.put("X-Signature", hmacSha256Hex(hmacKey, toSign));
+        } else {
+            headers = Collections.singletonMap("X-AK", akCode);
+        }
+        Object data = call("GET", path.toString(), null, headers, null);
+        return toDataRules(data);
+    }
+
+    private static List<ZCtcDataRule> toDataRules(Object data) {
+        if (data == null) {
+            return Collections.emptyList();
+        }
+        List<ZCtcDataRule> list = JsonUtil.fromJson(JsonUtil.toJson(data),
+                new TypeReference<List<ZCtcDataRule>>() {});
+        return list == null ? Collections.<ZCtcDataRule>emptyList() : list;
+    }
+
+    private static String urlEncode(String value) {
+        try {
+            return java.net.URLEncoder.encode(value == null ? "" : value, "UTF-8");
+        } catch (Exception e) {
+            return value == null ? "" : value;
+        }
+    }
+
+    private static String hmacSha256Hex(String key, String payload) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(key.getBytes("UTF-8"), "HmacSHA256"));
+            byte[] out = mac.doFinal(payload.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder(out.length * 2);
+            for (byte b : out) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new ZCtcClientException("HmacSHA256 不可用", e);
+        }
     }
 
     // ========== HTTP 工具 ==========

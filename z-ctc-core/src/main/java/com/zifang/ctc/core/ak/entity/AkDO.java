@@ -28,8 +28,14 @@ public class AkDO {
     private String ownerId;
     @BizField(name = "归属人姓名", type = BizField.FieldType.STRING)
     private String ownerName;
+    @BizField(name = "绑定板块 appCode（空=平台级不绑板块）", type = BizField.FieldType.STRING)
+    private String appCode;
     @BizField(name = "密钥哈希", type = BizField.FieldType.STRING)
     private String secretHash;
+    @BizField(name = "HMAC 签名密钥（签发响应一次性给出）", type = BizField.FieldType.STRING)
+    private String hmacKey;
+    @BizField(name = "是否强制签名 0/1", type = BizField.FieldType.INTEGER)
+    private Integer signRequired;
     @BizField(name = "状态 1-启用", type = BizField.FieldType.INTEGER)
     private Integer status;
     private Integer isDeleted;
@@ -92,6 +98,30 @@ public class AkDO {
 
     public void setOwnerName(String ownerName) {
         this.ownerName = ownerName;
+    }
+
+    public String getAppCode() {
+        return appCode;
+    }
+
+    public void setAppCode(String appCode) {
+        this.appCode = appCode;
+    }
+
+    public String getHmacKey() {
+        return hmacKey;
+    }
+
+    public void setHmacKey(String hmacKey) {
+        this.hmacKey = hmacKey;
+    }
+
+    public Integer getSignRequired() {
+        return signRequired;
+    }
+
+    public void setSignRequired(Integer signRequired) {
+        this.signRequired = signRequired;
     }
 
     public String getSecretHash() {

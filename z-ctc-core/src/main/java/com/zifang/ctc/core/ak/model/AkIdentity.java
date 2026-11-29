@@ -14,6 +14,7 @@ public class AkIdentity {
     private String ownerType;
     private String ownerId;
     private String ownerName;
+    private String appCode;
     private boolean enabled;
 
     public String getAkId() { return akId; }
@@ -34,4 +35,12 @@ public class AkIdentity {
     public void setOwnerName(String ownerName) { this.ownerName = ownerName; }
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    public String getAppCode() {
+        return appCode;
+    }
+
+    public void setAppCode(String appCode) {
+        this.appCode = appCode;
+    }
 }
