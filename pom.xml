@@ -80,6 +80,13 @@
         -->
         <module>z-ctc-site-init-starter</module>
         <!--
+            z-ctc-asset-starter: 板块资产自上报的板块侧装配层。
+            板块实现 z-ctc-common 的 AssetManifestProvider 并引本依赖后, 启动时把
+            「自己有啥」(菜单 / 接口 / 数据对象) 上报到 4A 中心; 接口清单按前缀
+            从宿主 Spring MVC 自动发现, 板块不必手抄。
+        -->
+        <module>z-ctc-asset-starter</module>
+        <!--
             z-ctc-admin: 留 reactor 以享受统一构建，但 maven.deploy.skip=true，
             永远不上 Maven Central（产物仅作 docker 镜像源 / 本地 java -jar 演示）。
             详见 lead/005_技术架构/005_前端工程与中间件部署架构规范.md §2
