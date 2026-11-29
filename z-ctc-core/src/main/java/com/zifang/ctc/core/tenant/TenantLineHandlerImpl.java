@@ -97,8 +97,17 @@ public class TenantLineHandlerImpl implements TenantLineHandler {
 
     @Override
     public boolean ignoreInsert(List<Column> columns, String tenantIdColumn) {
-        // INSERT 行为: 例外表不注入, 其他表自动注入 tenant_code
-        // (与 ignoreTable 协调, 例外表直接跳过)
+        // INSERT 行为: 语句已显式携带 tenant_code 列 (实体自己赋值, 如 AK 机器链路
+        // 开审批票) 就不再注入 —— 无条件注入会拼出「Column 'tenant_code' specified
+        // twice」(2026-11-29 生产实测); 例外表已经由 ignoreTable 整条跳过。
+        if (columns == null) {
+            return false;
+        }
+        for (Column column : columns) {
+            if (column != null && tenantIdColumn.equalsIgnoreCase(column.getColumnName())) {
+                return true;
+            }
+        }
         return false;
     }
 }
