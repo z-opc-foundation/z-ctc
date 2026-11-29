@@ -50,7 +50,10 @@ public class TenantLineHandlerImpl implements TenantLineHandler {
             "z_ctc_spc_user_role",      // 已有 tenant_code 列, 不再二次隔离
             "z_ctc_spc_role",
             "z_ctc_spc_resource",
-            "z_ctc_spc_role_resource"
+            "z_ctc_spc_role_resource",
+            "z_ctc_ak"                  // AK 是平台级机器凭据 (2026-11-29): 机器调用无登录态,
+                                        // 验签必须全局按 ak_code 查; 租户归属在命中后由
+                                        // AkAccessFilter 落 TenantContext 才生效
     );
 
     /**

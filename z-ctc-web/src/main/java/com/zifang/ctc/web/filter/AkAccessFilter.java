@@ -95,6 +95,19 @@ public class AkAccessFilter extends OncePerRequestFilter {
         // 板块归属用 attribute 透传: header 覆盖 (TrustedCallerRequest) 在后续 filter
         // 重新包装 request 时会被脱壳丢失, attribute 直落底层 request 不受包装影响。
         request.setAttribute("X-AK-App-Code", identity.getAppCode());
+        // AK 命中后把租户落到 TenantContext: 后续业务查询 (审批票/数据规则) 的
+        // 租户行级隔离按 AK 归属租户生效, 否则独立部署形态会被 __ORPHAN__ 过滤成查无此行。
+        if (identity.getTenantCode() != null && !identity.getTenantCode().trim().isEmpty()) {
+            Long ownerId = null;
+            try {
+                ownerId = Long.parseLong(identity.getOwnerId());
+            } catch (NumberFormatException ignore) {
+                // 机器身份的 ownerId 可能非数字, 租户隔离只依赖 tenantCode
+            }
+            com.zifang.ctc.core.tenant.TenantContext.set(
+                    com.zifang.ctc.core.tenant.TenantContext.TenantInfo.of(
+                            ownerId, identity.getTenantCode().trim(), null, null));
+        }
         ContentCachingRequestWrapper cachedRequest = new ContentCachingRequestWrapper(request, 65536);
         ContentCachingResponseWrapper cachedResponse = new ContentCachingResponseWrapper(response);
         com.zifang.ctc.core.ak.model.AkCallLogInput input = new com.zifang.ctc.core.ak.model.AkCallLogInput();
