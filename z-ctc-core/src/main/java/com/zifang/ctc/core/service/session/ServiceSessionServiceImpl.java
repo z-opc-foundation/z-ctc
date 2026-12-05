@@ -117,15 +117,9 @@ public class ServiceSessionServiceImpl implements ServiceSessionService {
     }
 
     private static String sha256(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            StringBuilder out = new StringBuilder();
-            for (byte b : digest) {
-                out.append(String.format("%02x", b & 0xff));
-            }
-            return out.toString();
-        } catch (Exception e) {
-            throw new IllegalStateException("令牌哈希失败", e);
-        }
+        // 收编到 z-util（SHA-256 / UTF-8 / 小写 hex，与原实现逐字节一致）；
+        // null 行为保持原样（NPE），故显式 requireNonNull。
+        java.util.Objects.requireNonNull(value, "value");
+        return com.zifang.util.core.encrypt.ShaUtils.sha256(value);
     }
 }

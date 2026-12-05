@@ -317,11 +317,10 @@ public class AkServiceImpl implements AkService {
     }
 
     private static String toHex(byte[] bytes) {
-        StringBuilder sb = new StringBuilder(bytes.length * 2);
-        for (byte b : bytes) {
-            sb.append(HEX[(b >> 4) & 0xF]).append(HEX[b & 0xF]);
-        }
-        return sb.toString();
+        // 收编到 z-util（原实现逐字节拼 HEX 表，与 Bytes.toHex 同为小写 hex）；
+        // null 行为保持原样（NPE），故显式 requireNonNull。
+        java.util.Objects.requireNonNull(bytes, "bytes");
+        return com.zifang.util.core.lang.primitive.Bytes.toHex(bytes);
     }
 
     @Override
