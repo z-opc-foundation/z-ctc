@@ -35,6 +35,7 @@ import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.logging.log4j.LogManager;
@@ -352,7 +353,7 @@ public class AuthnController {
     @Operation(summary = "当前登录用户")
     @GetMapping("/whoami")
     @BizApi(summary = "获取当前登录用户信息", description = "获取当前登录用户信息. 适用场景: PPT 等第三方应用通过 cookie 携带 token, 主控 /api/ctc/authn/whoami 拿用户上下文. FEATURE-ZTEAM-AUTH-UNIFY: 原本走 SsoContext.getCurrentUser() 依赖 SsoInterceptor, 但 {@code /api/ctc/authn/**} 在 sso.exclude-paths 中 (不能删, login / switch-tenant 等需要免密), 导致 whoami 永远拿不到 user. 改为本方法自行从 Authorization/Cookie 解析 token, 与 SsoInterceptor 解耦.", tags = { "z-ctc" })
-    public Result<UserInfo> whoami(HttpServletRequest request) {
+    public Result<UserInfo> whoami(HttpServletRequest request, HttpServletResponse response) {
         try {
             UserInfo user = extractUserFromRequest(request);
             if (user == null) {
@@ -366,11 +367,37 @@ public class AuthnController {
             } catch (NumberFormatException ignore) {
                 user.setIsPlatformAdmin(false);
             }
+            // 会话上下文 cookie（可读那份）在这里补写: 前端启动时**只在没有这份 cookie 时**
+            // 才打 whoami ⇒ 本次响应就是补齐它的最后机会 ⇒ 老会话（cookie 是后加的）
+            // 也能自动升级, 不必逼用户退出重登。
+            writeSessionContextCookieIfAbsent(request, response, user.getTenantCode());
             return Result.success(user);
         } catch (Exception e) {
             log.warn("[Authn] whoami 异常, 降级返回未登录: {}", e.toString());
             return Result.<UserInfo>fail("未登录").code(401);
         }
+    }
+
+    /**
+     * 仅当请求里**没有**同值的会话上下文 cookie 时才补写（避免每次 whoami 都重下发）。
+     */
+    private void writeSessionContextCookieIfAbsent(HttpServletRequest request, HttpServletResponse response,
+                                                   String tenantCode) {
+        String name = ssoProperties.getSessionContextCookieName();
+        if (name == null || name.trim().isEmpty() || tenantCode == null || tenantCode.trim().isEmpty()) {
+            return;
+        }
+        String expected = tenantCode.trim();
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if (cookie != null && name.trim().equals(cookie.getName())
+                        && expected.equals(cookie.getValue())) {
+                    return;
+                }
+            }
+        }
+        writeSessionContextCookie(response, expected);
     }
 
     /**

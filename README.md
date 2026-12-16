@@ -177,6 +177,7 @@ MySQL 8 直连需 `allowPublicKeyRetrieval=true`，通过 `druid.connection-prop
 | `sso.jwt-secret` | `SSO_JWT_SECRET` | HS256 签名密钥（`SsoProperties.jwtSecret`，默认空串） |
 | `sso.cookie-domain` | `SSO_COOKIE_DOMAIN` | `sso_token` cookie 落到的根域。yml 默认 `.zopc.local`；生产必须换成真实根域（如 `.your-domain.com`），留当前 host 会导致跨子域不发 cookie → 鉴权失败 → 反复重定向登录 |
 | `sso.cookie-secure` | `SSO_COOKIE_SECURE` | HTTPS 部署置 true（yml 默认 `false`） |
+| `sso.session-context-cookie-name` | — | 会话上下文 cookie 名，默认 `sso_ctx`。**可读**（非 HttpOnly）且只放租户码：前端首屏靠它同步拿到租户，省掉一次 whoami 往返；登录/切租户/whoami 时下发，登出时清除 |
 
 > `sso.enabled`（`SSO_ENABLED`）与 `sso.callback-url`（`SSO_CALLBACK_URL`）这两个键**当前无消费方** ——
 > `SsoProperties` 里没有对应字段，`SsoAutoConfiguration` 仍会无条件注册拦截器。

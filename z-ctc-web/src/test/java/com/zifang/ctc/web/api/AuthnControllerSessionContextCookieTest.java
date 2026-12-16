@@ -31,9 +31,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -114,6 +116,46 @@ class AuthnControllerSessionContextCookieTest {
         String ctxCookie = findCookie(resp, CTX_COOKIE_NAME);
         assertNotNull(ctxCookie, "登出应下发会话上下文 cookie 的清除指令");
         assertTrue(ctxCookie.contains("Max-Age=0"), "清除指令应立即过期: " + ctxCookie);
+    }
+
+    @Test
+    @DisplayName("whoami 在缺少会话上下文 cookie 时补写（老会话自动升级，不用退出重登）")
+    void whoamiWritesSessionContextCookieWhenAbsent() {
+        when(ssoProperties.getSessionContextCookieName()).thenReturn(CTX_COOKIE_NAME);
+        when(ssoProperties.getEffectiveTokenCookieNames()).thenReturn(List.of(COOKIE_NAME));
+        when(jwtUtil.verifyToken(COOKIE_TOKEN))
+                .thenReturn(new JwtUtil.VerificationResult(true,
+                        Map.of("userId", "7", "tenantCode", "acme"), null));
+
+        HttpServletResponse resp = mock(HttpServletResponse.class);
+        controller.whoami(cookieOnlyRequest(), resp);
+
+        String ctxCookie = findCookie(resp, CTX_COOKIE_NAME);
+        assertNotNull(ctxCookie, "whoami 应补写会话上下文 cookie");
+        assertTrue(ctxCookie.startsWith(CTX_COOKIE_NAME + "=acme"), "值应为当前租户码: " + ctxCookie);
+        assertFalse(ctxCookie.contains("HttpOnly"), "这份 cookie 必须前端可读: " + ctxCookie);
+    }
+
+    @Test
+    @DisplayName("whoami 在已有同值 cookie 时不重复下发")
+    void whoamiDoesNotRewriteExistingSessionContextCookie() {
+        when(ssoProperties.getSessionContextCookieName()).thenReturn(CTX_COOKIE_NAME);
+        when(ssoProperties.getEffectiveTokenCookieNames()).thenReturn(List.of(COOKIE_NAME));
+        when(jwtUtil.verifyToken(COOKIE_TOKEN))
+                .thenReturn(new JwtUtil.VerificationResult(true,
+                        Map.of("userId", "7", "tenantCode", "acme"), null));
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader("Authorization")).thenReturn(null);
+        when(request.getCookies()).thenReturn(new Cookie[]{
+                new Cookie(COOKIE_NAME, COOKIE_TOKEN),
+                new Cookie(CTX_COOKIE_NAME, "acme")
+        });
+
+        HttpServletResponse resp = mock(HttpServletResponse.class);
+        controller.whoami(request, resp);
+
+        verify(resp, never()).addHeader(eq("Set-Cookie"), argThat(v -> v != null && v.startsWith(CTX_COOKIE_NAME + "=")));
     }
 
     // ------------------------------------------------------------------
