@@ -15,6 +15,18 @@ public class SsoProperties {
     // token在Cookie中的候选名称列表（多值，优先于 tokenCookieName；与 tokenCookieName 并存时取并集去重）
     private List<String> tokenCookieNames = new ArrayList<>();
 
+    /**
+     * 会话上下文 cookie 名（<b>可读</b>，非 HttpOnly）：只放当前会话的租户码。
+     *
+     * <p>存在的理由：token cookie 是 HttpOnly，前端读不到 ⇒ 首屏拿租户只能再打一次
+     * whoami，白白多一个往返。这个 cookie 让前端同步读到「本次会话的租户码」，
+     * 登录态本身仍由 token cookie + 后端判定（过期由后端告诉前端重定向）。</p>
+     *
+     * <p>⚠ 这里放的是租户编码，不是凭据；它可被用户改写，所以前端只能拿它当
+     * 「预检提示」，越权判定必须仍在后端按 token claim 走。</p>
+     */
+    private String sessionContextCookieName = "sso_ctx";
+
     // 拦截的路径模式
     private List<String> interceptPaths = new ArrayList<String>() {{
         add("/**");
@@ -89,6 +101,14 @@ public class SsoProperties {
 
     public void setTokenCookieNames(List<String> tokenCookieNames) {
         this.tokenCookieNames = tokenCookieNames == null ? new ArrayList<>() : tokenCookieNames;
+    }
+
+    public String getSessionContextCookieName() {
+        return sessionContextCookieName;
+    }
+
+    public void setSessionContextCookieName(String sessionContextCookieName) {
+        this.sessionContextCookieName = sessionContextCookieName;
     }
 
     /**

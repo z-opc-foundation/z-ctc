@@ -43,6 +43,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -245,7 +247,7 @@ public class AuthnController {
         LoginResponseVO body = new LoginResponseVO(token, fillPlatformAdminFlag(AccountVO.from(aw.account)));
 
         // 写 SSO cookie (跨子域共享, e.g. .zopc.top)
-        writeSsoCookie(response, token);
+        writeSsoCookie(response, token, request.getTenantCode());
 
         loginAttempts.invalidate(attemptKey);
         log.info("AuthnController.login 成功: accountId={}, username={}, tenant={}, domain={}, source={}",
@@ -257,8 +259,9 @@ public class AuthnController {
     /**
      * 写 SSO cookie. 默认 Domain=.zopc.top 让 opc/ppt 共享登录态.
      * Secure flag: HTTPS 站点为 true; HTTP 测试环境为 false.
+     * <p>同时写一份可读的会话上下文 cookie（租户码），见 {@link #writeSessionContextCookie}。</p>
      */
-    private void writeSsoCookie(HttpServletResponse response, String token) {
+    private void writeSsoCookie(HttpServletResponse response, String token, String tenantCode) {
         String cookieName = ssoProperties.getTokenCookieName();
         String domain = ssoProperties.getCookieDomain();
         boolean secure = ssoProperties.isCookieSecure();
@@ -280,6 +283,42 @@ public class AuthnController {
             log.debug("writeSsoCookie: name={}, valueLen={}, domain={}, secure={}",
                     cookieName, token == null ? 0 : token.length(), domain, secure);
         }
+        writeSessionContextCookie(response, tenantCode);
+    }
+
+    /**
+     * 写会话上下文 cookie：<b>可读</b>（非 HttpOnly），值只有当前会话的租户码。
+     *
+     * <p>用途：token cookie 是 HttpOnly，前端读不到租户 ⇒ 首屏为拿租户得再打一次
+     * whoami。这份 cookie 让前端同步读到租户码，省掉那一次往返。</p>
+     *
+     * <p>生命周期与 token cookie 一致（8h / 同 Domain / 同 Secure）；切租户时覆盖，
+     * 登出时清空（见 {@link #logout}）。租户为空（还没选租户）⇒ 写成空值并立即过期，
+     * 避免留着一个上一轮的旧租户。</p>
+     */
+    private void writeSessionContextCookie(HttpServletResponse response, String tenantCode) {
+        String name = ssoProperties.getSessionContextCookieName();
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+        String domain = ssoProperties.getCookieDomain();
+        boolean secure = ssoProperties.isCookieSecure();
+
+        boolean hasTenant = tenantCode != null && !tenantCode.trim().isEmpty();
+        String value = hasTenant
+                ? URLEncoder.encode(tenantCode.trim(), StandardCharsets.UTF_8)
+                : "";
+        StringBuilder sb = new StringBuilder();
+        sb.append(name.trim()).append("=").append(value).append("; Path=/; SameSite=Lax");
+        if (domain != null && !domain.trim().isEmpty()) {
+            sb.append("; Domain=").append(domain.trim());
+        }
+        if (secure) {
+            sb.append("; Secure");
+        }
+        // 无租户 ⇒ 立即过期（清掉旧租户），有租户 ⇒ 与 token cookie 同寿命
+        sb.append("; Max-Age=").append(hasTenant ? 8 * 60 * 60 : 0);
+        response.addHeader("Set-Cookie", sb.toString());
     }
 
     /**
@@ -357,6 +396,20 @@ public class AuthnController {
 
                 StringBuilder sb = new StringBuilder();
                 sb.append(name).append("=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+                if (domain != null && !domain.trim().isEmpty()) {
+                    sb.append("; Domain=").append(domain.trim());
+                }
+                if (secure) {
+                    sb.append("; Secure");
+                }
+                response.addHeader("Set-Cookie", sb.toString());
+                cleared++;
+            }
+            // 会话上下文 cookie（可读那份）也要清：留着会让前端以为还在登录态
+            String ctxName = ssoProperties.getSessionContextCookieName();
+            if (ctxName != null && !ctxName.trim().isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                sb.append(ctxName.trim()).append("=; Path=/; SameSite=Lax; Max-Age=0");
                 if (domain != null && !domain.trim().isEmpty()) {
                     sb.append("; Domain=").append(domain.trim());
                 }
@@ -474,7 +527,7 @@ public class AuthnController {
         // 4. 重新签发 JWT, 并同步刷新 SSO cookie (否则浏览器 cookie 还是旧 claim,
         //    whoami/sync 会把前端刚落的 domainCode 又抹回去)
         String newToken = issueToken(account, newTenant, newDomain);
-        writeSsoCookie(httpResponse, newToken);
+        writeSsoCookie(httpResponse, newToken, newTenant);
 
         AccountVO accountVO = AccountVO.from(account);
         accountVO.setTenantCode(newTenant);
@@ -560,7 +613,7 @@ public class AuthnController {
         // 签发带 tenantCode 的正式 token, 并同步刷新 SSO cookie —— cookie 里的旧 token
         // 没有 domainCode claim, reload 后 whoami/sync 会把前端落的 domainCode 抹回 null
         String newToken = issueToken(account, request.getTenantCode(), request.getDomainCode());
-        writeSsoCookie(httpResponse, newToken);
+        writeSsoCookie(httpResponse, newToken, request.getTenantCode());
         AccountVO accountVO = AccountVO.from(account);
         accountVO.setTenantCode(request.getTenantCode());
         LoginResponseVO body = new LoginResponseVO(newToken, fillPlatformAdminFlag(accountVO));
@@ -822,7 +875,7 @@ public class AuthnController {
             accountVO.setPhone(user.getPhone());
         }
 
-        writeSsoCookie(response, token);
+        writeSsoCookie(response, token, request.getTenantCode());
         loginAttempts.invalidate(attemptKey);
         recordLoginLog(account, phone, 2, 1, null, clientIp, userAgent, request.getTenantCode());
         log.info("AuthnController.phoneLogin 成功: userId={}, phone={}, tenant={}, source={}",
