@@ -25,7 +25,6 @@ import {
     PlusOutlined,
     ReloadOutlined,
     SearchOutlined,
-    UndoOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import {ctcAcAccountApi, ctcAcLoginLogApi, configureApiBaseURL} from './api'
@@ -37,9 +36,9 @@ const {Text} = Typography
  * 账号管理页 (4A AC 域) — 标准数据管理布局
  *
  * ┌──────────────────────────────────────────────┐
- * │ 账号管理       [+新增] [批量删除] [导出] [刷新] │
+ * │ 账号管理       [+新增] [批量停用] [导出]        │
  * ├──────────────────────────────────────────────┤
- * │ 用户名□  状态▾  创建时间区间□  [查询] [重置]    │
+ * │ 用户名□  状态▾  创建时间区间□  [查询]          │
  * ├──────────────────────────────────────────────┤
  * │ 数据表格                                      │
  * └──────────────────────────────────────────────┘
@@ -223,12 +222,6 @@ export default function AccountManagement({apiBaseURL}) {
             p.endDate = values.dateRange[1].format('YYYY-MM-DD')
         }
         setSearchParams(p)
-        actionRef.current?.reload()
-    }, [searchForm])
-
-    const handleReset = useCallback(() => {
-        searchForm.resetFields()
-        setSearchParams({})
         actionRef.current?.reload()
     }, [searchForm])
 
@@ -481,14 +474,10 @@ export default function AccountManagement({apiBaseURL}) {
                         <DatePicker.RangePicker style={{width: 240}}/>
                     </Form.Item>
                     <Form.Item>
-                        <Space>
-                            <Button type="primary" icon={<SearchOutlined/>} onClick={handleSearch}>
-                                查询
-                            </Button>
-                            <Button icon={<UndoOutlined/>} onClick={handleReset}>
-                                重置
-                            </Button>
-                        </Space>
+                        {/* 2026-12-17 CEO：重置按钮不保留 —— 查询即重查，条件手动清 */}
+                        <Button type="primary" icon={<SearchOutlined/>} onClick={handleSearch}>
+                            查询
+                        </Button>
                     </Form.Item>
                 </Form>
                     <Space style={{flexShrink: 0}}>
@@ -501,9 +490,6 @@ export default function AccountManagement({apiBaseURL}) {
                         </Button>
                         <Button icon={<DownloadOutlined/>} onClick={handleExport}>
                             导出
-                        </Button>
-                        <Button icon={<ReloadOutlined/>} onClick={() => actionRef.current?.reload()}>
-                            刷新
                         </Button>
                     </Space>
                 </div>
