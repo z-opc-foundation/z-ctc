@@ -14,8 +14,6 @@ import com.zifang.ctc.core.ak.model.AkScope;
 import com.zifang.ctc.core.ak.model.AkScopeDomain;
 import com.zifang.ctc.core.ak.model.AkScopeSaveRequest;
 import com.zifang.util.core.meta.Result;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,7 +30,6 @@ import java.util.Map;
  * <p>业务服务（z-kb 等）不再自己存 AK：签发、验签、scope 授权、调用日志都在这里，
  * 业务侧通过 HTTP 调用过来。明文 secret 只在签发那一次响应里返回，库里只存哈希。</p>
  */
-@Tag(name = "AK 台账")
 @RestController
 @RequestMapping("/api/ctc/v1/ak")
 public class AkController {
@@ -45,40 +42,34 @@ public class AkController {
         this.callerResolver = callerResolver;
     }
 
-    @Operation(summary = "我的 AK 列表")
     @PostMapping("/list")
     public Result<List<AkRecord>> list(@RequestBody(required = false) AkPayload body,
             HttpServletRequest request) {
         return Result.success(akService.list(body, caller(request)));
     }
 
-    @Operation(summary = "租户内 AK 列表（管理视角）")
     @PostMapping("/admin/list")
     public Result<List<AkRecord>> adminList(@RequestBody(required = false) AkPayload body,
             HttpServletRequest request) {
         return Result.success(akService.adminList(body, caller(request)));
     }
 
-    @Operation(summary = "客户端 AK 列表")
     @PostMapping("/client/list")
     public Result<List<AkRecord>> clientList(@RequestBody(required = false) AkPayload body,
             HttpServletRequest request) {
         return Result.success(akService.clientList(body, caller(request)));
     }
 
-    @Operation(summary = "签发 AK（明文 secret 仅本次响应返回）")
     @PostMapping("/create")
     public Result<AkRecord> create(@RequestBody AkPayload body, HttpServletRequest request) {
         return Result.success(akService.create(body, caller(request)));
     }
 
-    @Operation(summary = "客户端签发 AK")
     @PostMapping("/client/create")
     public Result<AkRecord> clientCreate(@RequestBody AkPayload body, HttpServletRequest request) {
         return Result.success(akService.create(body, caller(request)));
     }
 
-    @Operation(summary = "验签（明文 secret 换身份）")
     @PostMapping("/verify")
     public Result<AkIdentity> verify(@RequestBody VerifyRequest body) {
         String candidate = body == null ? null : body.getSecret();
@@ -92,7 +83,6 @@ public class AkController {
         }
     }
 
-    @Operation(summary = "AK 通行判定（验签 + scope 授权一步到位，业务服务的保护链路走这里）")
     @PostMapping("/gate")
     public Result<Map<String, Object>> gate(@RequestBody GateRequest body) {
         Map<String, Object> result = new LinkedHashMap<>();
@@ -115,13 +105,11 @@ public class AkController {
         }
     }
 
-    @Operation(summary = "scope 目录")
     @PostMapping("/scope/tree")
     public Result<List<AkScopeDomain>> scopeTree(HttpServletRequest request) {
         return Result.success(akService.tree(caller(request)));
     }
 
-    @Operation(summary = "某个 AK 的 scope 明细")
     @PostMapping("/scope/detail")
     public Result<Map<String, List<AkScope>>> scopeDetail(@RequestBody(required = false) DetailRequest body,
             HttpServletRequest request) {
@@ -129,7 +117,6 @@ public class AkController {
         return Result.success(akService.detail(body == null ? null : body.getAkCode(), caller, true));
     }
 
-    @Operation(summary = "保存 scope（覆盖写）")
     @PostMapping("/scope/save")
     public Result<Void> scopeSave(@RequestBody AkScopeSaveRequest body, HttpServletRequest request) {
         try {
@@ -140,7 +127,6 @@ public class AkController {
         }
     }
 
-    @Operation(summary = "调用日志分页")
     @PostMapping("/call-log/list")
     public Result<AkCallLogPage> callLogList(@RequestBody(required = false) AkCallLogQuery query,
             HttpServletRequest request) {
@@ -151,7 +137,6 @@ public class AkController {
         }
     }
 
-    @Operation(summary = "调用日志详情")
     @PostMapping("/call-log/detail")
     public Result<AkCallLogDetail> callLogDetail(@RequestBody(required = false) DetailRequest body,
             HttpServletRequest request) {
@@ -168,7 +153,6 @@ public class AkController {
         }
     }
 
-    @Operation(summary = "记一条调用日志（业务服务的保护链路上报）")
     @PostMapping("/call-log/record")
     public Result<Boolean> callLogRecord(@RequestBody(required = false) RecordRequest body) {
         if (body == null || body.getInput() == null) {

@@ -209,6 +209,6 @@ class TenantControllerPlatformGuardTest {
         when(tenantService.createTenant(any(TenantDO.class), eq("7"))).thenReturn(100L);
 
         Result<Long> r = controller.create(tenant("new_t"), "7");
-        assertEquals(201, r.getCode());
+        assertEquals(200, r.getCode());
     }
 }

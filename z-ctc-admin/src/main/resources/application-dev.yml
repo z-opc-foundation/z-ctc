@@ -6,7 +6,6 @@
 #      触发 @ConditionalOnMissingBean → starter 跳过 MySQL 初始化
 #   2. 关掉 druid-spring-boot-starter 自动 DataSource 配置（避免争抢 dataSourceCtc 名）
 #   3. 改端口为 8888 + context-path /ctc（与 V2 前端 base 一致）
-#   4. knife4j 仍开启（开发时方便看 OpenAPI 文档）
 
 server:
   port: 8888
@@ -84,13 +83,6 @@ sso:
     - /ctc-osc/staff/getStaffSimpleListWithoutLogin
   intercept-paths:
     - /api/**
-
-# knife4j
-knife4j:
-  enable: true
-  setting:
-    language: zh_cn
-    enable-version: false
 
 # 健康检查
 management:

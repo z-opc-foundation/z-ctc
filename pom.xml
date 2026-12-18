@@ -242,8 +242,6 @@
     </dependencyManagement>
 
     <dependencies>
-<dependency><groupId>io.swagger</groupId><artifactId>swagger-annotations</artifactId></dependency>
-    
         <dependency><groupId>jakarta.annotation</groupId><artifactId>jakarta.annotation-api</artifactId></dependency>
     
         <!-- 迁移实测：父链的 pluginManagement 把 surefire 从"没钉⇒浮动到最新"（基线抓到 3.5.4，

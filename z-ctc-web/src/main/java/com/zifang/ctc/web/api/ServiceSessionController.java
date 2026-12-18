@@ -3,8 +3,6 @@ package com.zifang.ctc.web.api;
 import com.zifang.ctc.core.service.session.ServiceSession;
 import com.zifang.ctc.core.service.session.ServiceSessionService;
 import com.zifang.util.core.meta.Result;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,7 +17,6 @@ import java.util.Map;
  * <p>设备控制台一类的机器访问不再自建令牌表：签发 / 验签 / 吊销都在这里，
  * 业务域的守卫只做一次转发校验。令牌明文只在签发那一次响应返回，库里只存哈希。</p>
  */
-@Tag(name = "机器 / 服务账号会话")
 @RestController
 @RequestMapping("/api/ctc/v1/service-session")
 public class ServiceSessionController {
@@ -30,7 +27,6 @@ public class ServiceSessionController {
         this.sessionService = sessionService;
     }
 
-    @Operation(summary = "签发机器 / 服务账号令牌（明文仅本次响应返回）")
     @PostMapping("/issue")
     public Result<ServiceSession> issue(@RequestBody IssueRequest body) {
         if (body == null || body.getSubjectCode() == null || body.getSubjectCode().trim().isEmpty()) {
@@ -41,7 +37,6 @@ public class ServiceSessionController {
         return Result.success(session);
     }
 
-    @Operation(summary = "验签：令牌换会话身份")
     @PostMapping("/verify")
     public Result<Map<String, Object>> verify(@RequestBody VerifyRequest body) {
         ServiceSession session = body == null ? null : sessionService.verify(body.getToken());
@@ -59,14 +54,12 @@ public class ServiceSessionController {
         return Result.success(data);
     }
 
-    @Operation(summary = "吊销令牌")
     @PostMapping("/revoke")
     public Result<Boolean> revoke(@RequestBody VerifyRequest body) {
         boolean revoked = body != null && sessionService.revoke(body.getToken());
         return Result.success(Boolean.valueOf(revoked));
     }
 
-    @Operation(summary = "有效会话数（按租户）")
     @PostMapping("/active-count")
     public Result<Map<String, Object>> activeCount(@RequestBody(required = false) CountRequest body) {
         Map<String, Object> data = new LinkedHashMap<>();
