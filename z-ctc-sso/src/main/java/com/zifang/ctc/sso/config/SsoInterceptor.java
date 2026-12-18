@@ -87,6 +87,10 @@ public class SsoInterceptor implements HandlerInterceptor {
      */
     private java.util.List<DomainOverride> domainOverrides;
 
+    private static final String INTERNAL_TOKEN_HEADER = "X-Z-Internal-Token";
+    private String internalToken;
+    private List<String> internalTokenPaths;
+
     public SsoInterceptor(TokenService tokenService, SsoProperties ssoProperties) {
         this.tokenService = tokenService;
         this.ssoProperties = ssoProperties;
@@ -102,6 +106,38 @@ public class SsoInterceptor implements HandlerInterceptor {
 
     public void setDomainOverrides(java.util.List<DomainOverride> domainOverrides) {
         this.domainOverrides = domainOverrides;
+    }
+
+    public void setInternalToken(String internalToken) {
+        this.internalToken = internalToken;
+    }
+
+    public void setInternalTokenPaths(List<String> internalTokenPaths) {
+        this.internalTokenPaths = internalTokenPaths;
+    }
+
+    private boolean isInternalTokenValid(HttpServletRequest request, String requestUri) {
+        if (internalToken == null || internalToken.trim().isEmpty()
+                || internalTokenPaths == null || internalTokenPaths.isEmpty()) {
+            return false;
+        }
+        boolean pathAllowed = false;
+        for (String pattern : internalTokenPaths) {
+            if (pathMatcher.match(pattern, requestUri)) {
+                pathAllowed = true;
+                break;
+            }
+        }
+        if (!pathAllowed) {
+            return false;
+        }
+        String provided = request.getHeader(INTERNAL_TOKEN_HEADER);
+        if (provided == null || provided.isEmpty()) {
+            return false;
+        }
+        return java.security.MessageDigest.isEqual(
+                provided.getBytes(StandardCharsets.UTF_8),
+                internalToken.getBytes(StandardCharsets.UTF_8));
     }
 
     /**
@@ -152,6 +188,11 @@ public class SsoInterceptor implements HandlerInterceptor {
 
         // 检查是否为忽略的路径
         if (isExcludePath(requestUri)) {
+            return true;
+        }
+
+        // 服务间内部调用（白名单路径 + 请求头令牌）
+        if (isInternalTokenValid(request, requestUri)) {
             return true;
         }
 

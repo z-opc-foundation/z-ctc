@@ -79,6 +79,15 @@ public class SsoProperties {
     // Cookie Secure (HTTPS 站点应设 true; HTTP 测试可设 false)
     private boolean cookieSecure = true;
 
+    /**
+     * 服务间内部调用令牌（配置键 {@code sso.internal-token}，值由环境变量注入，勿入库）。
+     * 空白 ⇒ 能力关闭，不做任何内部放行。
+     */
+    private String internalToken = "";
+
+    /** 允许用 {@link #internalToken} 放行的路径模式（Ant 风格，仅空白名单内生效）。 */
+    private List<String> internalTokenPaths = new ArrayList<>();
+
     public String getLoginUrl() {
         return loginUrl;
     }
@@ -206,5 +215,21 @@ public class SsoProperties {
 
     public void setCookieSecure(boolean cookieSecure) {
         this.cookieSecure = cookieSecure;
+    }
+
+    public String getInternalToken() {
+        return internalToken;
+    }
+
+    public void setInternalToken(String internalToken) {
+        this.internalToken = internalToken;
+    }
+
+    public List<String> getInternalTokenPaths() {
+        return internalTokenPaths;
+    }
+
+    public void setInternalTokenPaths(List<String> internalTokenPaths) {
+        this.internalTokenPaths = internalTokenPaths == null ? new ArrayList<>() : internalTokenPaths;
     }
 }

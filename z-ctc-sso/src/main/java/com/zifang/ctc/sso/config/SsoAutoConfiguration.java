@@ -65,6 +65,8 @@ public class SsoAutoConfiguration implements WebMvcConfigurer {
         // 读取 application.properties 中的 sso.exclude-paths 配置（不再硬编码）
         interceptor.setExcludedPaths(ssoProperties.getExcludePaths());
         interceptor.setInterceptPaths(ssoProperties.getInterceptPaths());
+        interceptor.setInternalToken(ssoProperties.getInternalToken());
+        interceptor.setInternalTokenPaths(ssoProperties.getInternalTokenPaths());
         // 域名 → 租户/域 覆盖规则 (YAML: sso.domain-overrides)
         if (ssoProperties.getDomainOverrides() != null && !ssoProperties.getDomainOverrides().isEmpty()) {
             interceptor.setDomainOverrides(ssoProperties.getDomainOverrides());
