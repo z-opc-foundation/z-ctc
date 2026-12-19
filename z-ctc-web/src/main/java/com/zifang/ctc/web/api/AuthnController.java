@@ -29,6 +29,7 @@ import com.zifang.ctc.web.api.request.SwitchTenantRequest;
 import com.zifang.ctc.web.api.response.MyTenantsResult;
 import com.zifang.ctc.web.api.response.RegisterResult;
 import com.zifang.ctc.web.service.VerifyCodeService;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.util.core.meta.Result;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
@@ -1148,7 +1149,7 @@ public class AuthnController {
     }
 
     private static boolean isNotBlank(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 
     /**

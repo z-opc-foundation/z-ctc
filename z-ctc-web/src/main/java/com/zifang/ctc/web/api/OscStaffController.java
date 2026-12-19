@@ -2,6 +2,7 @@ package com.zifang.ctc.web.api;
 
 import com.zifang.ctc.core.service.StaffSimpleService;
 import com.zifang.ctc.core.vo.StaffSimpleVO;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.util.core.meta.BaseStatusCode;
 import com.zifang.util.core.meta.Result;
 import com.zifang.z.meta.api.annotation.BizApi;
@@ -169,7 +170,7 @@ public class OscStaffController {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 
     /**

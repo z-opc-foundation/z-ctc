@@ -5,6 +5,7 @@ import com.zifang.ctc.core.domain.entity.DataRuleDO;
 import com.zifang.ctc.core.domain.mapper.AssetDataObjectMapper;
 import com.zifang.ctc.core.domain.mapper.DataRuleMapper;
 import com.zifang.ctc.core.service.DataRuleService;
+import com.zifang.util.core.lang.StringUtil;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
@@ -107,6 +108,6 @@ public class DataRuleServiceImpl implements DataRuleService {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 }

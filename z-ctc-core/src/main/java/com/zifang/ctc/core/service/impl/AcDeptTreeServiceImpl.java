@@ -9,6 +9,7 @@ import com.zifang.ctc.core.domain.service.MembershipDbService;
 import com.zifang.ctc.core.domain.service.UserDbService;
 import com.zifang.ctc.core.service.DeptTreeService;
 import com.zifang.ctc.core.vo.DeptTreeVO;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.meta.api.annotation.BizMethod;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -242,7 +243,7 @@ public class AcDeptTreeServiceImpl implements DeptTreeService {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 }
 
