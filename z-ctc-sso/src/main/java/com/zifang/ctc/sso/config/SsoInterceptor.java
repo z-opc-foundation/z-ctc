@@ -2,6 +2,7 @@ package com.zifang.ctc.sso.config;
 
 
 import com.zifang.ctc.sso.model.UserInfo;
+import com.zifang.util.core.net.NetworkUtil;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.util.AntPathMatcher;
@@ -16,7 +17,6 @@ import java.io.UnsupportedEncodingException;
 import java.lang.annotation.Annotation;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -307,78 +307,7 @@ public class SsoInterceptor implements HandlerInterceptor {
      * 返回 {@code null} 只可能发生在请求对象为 null 时。
      */
     public static String resolveClientIp(HttpServletRequest request) {
-        if (request == null) {
-            return null;
-        }
-        List<String> chain = new ArrayList<>();
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null) {
-            for (String part : xff.split(",")) {
-                String p = part.trim();
-                if (!p.isEmpty()) {
-                    chain.add(p);
-                }
-            }
-        }
-        String peer = request.getRemoteAddr();
-        if (peer != null && !peer.trim().isEmpty()) {
-            chain.add(peer.trim());
-        }
-        if (chain.isEmpty()) {
-            return null;
-        }
-        // 从右往左：第一个非私网地址 = 最后一跳可信地址
-        for (int i = chain.size() - 1; i >= 0; i--) {
-            String ip = chain.get(i);
-            if (looksLikeIp(ip) && !isPrivateAddress(ip)) {
-                return ip;
-            }
-        }
-        // 全是私网 ⇒ 退回 XFF 最左一项（客户端可能就在内网）
-        return chain.get(0);
-    }
-
-    /** 粗判是否像 IP（v4 点分 / v6 十六进制）—— 只为剔除 XFF 里的垃圾值。 */
-    private static boolean looksLikeIp(String value) {
-        if (value == null || value.isEmpty()) {
-            return false;
-        }
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            boolean ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
-                    || c == '.' || c == ':';
-            if (!ok) {
-                return false;
-            }
-        }
-        return value.indexOf(':') > 0 || value.indexOf('.') > 0;
-    }
-
-    /** 是否私网/环回/链路本地地址（我们自己的边缘机、网关、Traefik 都在这些段里）。 */
-    private static boolean isPrivateAddress(String value) {
-        String v = value.toLowerCase();
-        if (v.startsWith("127.") || v.equals("::1") || v.startsWith("fe80:")
-                || v.startsWith("fc") || v.startsWith("fd")) {
-            return true;
-        }
-        if (v.startsWith("10.") || v.startsWith("192.168.")) {
-            return true;
-        }
-        if (v.startsWith("169.254.")) {
-            return true;
-        }
-        if (v.startsWith("172.")) {
-            String[] parts = v.split("\\.");
-            if (parts.length > 1) {
-                try {
-                    int second = Integer.parseInt(parts[1]);
-                    return second >= 16 && second <= 31;
-                } catch (NumberFormatException ignore) {
-                    return false;
-                }
-            }
-        }
-        return false;
+        return NetworkUtil.resolveClientIp(request);
     }
 
     /**
