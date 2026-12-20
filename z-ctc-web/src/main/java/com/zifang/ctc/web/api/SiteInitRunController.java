@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 建站初始化 · 编排端点 (ctc 侧).
@@ -227,11 +228,7 @@ public class SiteInitRunController {
     }
 
     private static String str(Map<String, Object> body, String key) {
-        if (body == null) {
-            return null;
-        }
-        Object v = body.get(key);
-        return v == null ? null : String.valueOf(v);
+        return body == null ? null : StringUtil.toString(body.get(key));
     }
 
     @SuppressWarnings("unchecked")

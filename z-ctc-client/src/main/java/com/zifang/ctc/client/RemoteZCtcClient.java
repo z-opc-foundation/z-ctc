@@ -15,6 +15,7 @@ import java.net.URL;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 远端 HTTP 实现（同 bench-client / msg-client / evolution-client 风格：HttpURLConnection，零额外 HTTP 依赖）。
@@ -239,11 +240,7 @@ public class RemoteZCtcClient implements ZCtcClient {
     }
 
     private static String str(java.util.Map<String, Object> body, String key) {
-        if (body == null) {
-            return null;
-        }
-        Object value = body.get(key);
-        return value == null ? null : String.valueOf(value);
+        return body == null ? null : StringUtil.toString(body.get(key));
     }
 
     // ========== HTTP 工具 ==========

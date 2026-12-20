@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 权限类审批引擎（4A 范畴）：模板 + 票生命周期 + 节点步进的真源。
@@ -299,6 +300,6 @@ public class ApprovalEngine {
     }
 
     private static boolean hasText(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 }

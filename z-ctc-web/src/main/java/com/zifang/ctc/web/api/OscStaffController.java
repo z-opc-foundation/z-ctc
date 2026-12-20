@@ -166,7 +166,7 @@ public class OscStaffController {
     }
 
     private static String asString(Object v) {
-        return v == null ? null : String.valueOf(v);
+        return StringUtil.toString(v);
     }
 
     private static boolean isBlank(String s) {

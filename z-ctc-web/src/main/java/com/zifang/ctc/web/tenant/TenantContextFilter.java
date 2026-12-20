@@ -16,6 +16,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import com.zifang.util.core.lang.NumberUtil;
 
 /**
  * 租户上下文 Filter (FEATURE049, 放在 z-ctc-web 模块).
@@ -131,14 +132,6 @@ public class TenantContextFilter extends OncePerRequestFilter {
     }
 
     private Long parseLong(Object o) {
-        if (o == null) {
-            return null;
-        }
-
-        try {
-            return Long.parseLong(String.valueOf(o));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return NumberUtil.toLongOrNull(o);
     }
 }

@@ -14,6 +14,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Collections;
 import java.util.Map;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 远端 Token 验签 —— 本进程是<b>消费方</b>时用：把 token 交回 4A 中心判，本地不验签。
@@ -122,7 +123,7 @@ public class RemoteTokenService implements TokenService {
     }
 
     private static String str(Object v) {
-        return v == null ? null : String.valueOf(v);
+        return StringUtil.toString(v);
     }
 
     private static String read(InputStream is) throws Exception {

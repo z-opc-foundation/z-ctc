@@ -3,6 +3,7 @@ package com.zifang.ctc.core.approval;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 节点展开快照：发起时宿主把模板节点具体化为审批人集合，审批时按节点步进。
@@ -41,7 +42,7 @@ public class ApprovalNodeStep {
     }
 
     private static boolean hasText(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 
     public String getName() { return name; }

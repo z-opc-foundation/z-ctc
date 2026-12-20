@@ -47,6 +47,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.zifang.util.core.lang.StringUtil;
 
 /** AK 台账实现（z-ctc 拥有）：secret 只参与创建响应和验签，不落日志。 */
 @Service
@@ -707,6 +708,6 @@ public class AkServiceImpl implements AkService {
     }
 
     private static boolean hasText(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 }
