@@ -161,24 +161,10 @@ public class ZCompanyCtcWebAutoConfiguration extends ModuleDataSourceTemplate im
     @Bean("dataSourceCtc")
     @ConditionalOnMissingBean(name = "dataSourceCtc")
     public DataSource dataSourceCtc(org.springframework.core.env.Environment env) {
-        // FEATURE: 支持 z.base.db.ctc.url 直接覆盖(避免阿里云 RDS Public Key Retrieval 问题)
-        String overrideUrl = env.getProperty("z.base.db.ctc.url");
-        if (overrideUrl != null && !overrideUrl.isEmpty()) {
-            com.alibaba.druid.pool.DruidDataSource ds = new com.alibaba.druid.pool.DruidDataSource();
-            ds.setUrl(overrideUrl);
-            ds.setUsername(env.getProperty("z.base.db.ctc.username", "root"));
-            ds.setPassword(env.getProperty("z.base.db.ctc.password", ""));
-            int initialSize = env.getProperty("z.base.db.ctc.initial-size", Integer.class, 5);
-            int minIdle = env.getProperty("z.base.db.ctc.min-idle", Integer.class, 5);
-            int maxActive = env.getProperty("z.base.db.ctc.max-active", Integer.class, 20);
-            int maxWait = env.getProperty("z.base.db.ctc.max-wait", Integer.class, 60000);
-            ds.setInitialSize(initialSize);
-            ds.setMinIdle(minIdle);
-            ds.setMaxActive(maxActive);
-            ds.setMaxWait(maxWait);
-            ds.setDriverClassName("com.mysql.cj.jdbc.Driver");
-            return ds;
-        }
+        // FEATURE: 支持 z.base.db.ctc.url 直接覆盖（避免阿里云 RDS Public Key Retrieval 问题）。
+        // 直配 url 分支（连同 driver-class-name / initial-size / min-idle / max-active / max-wait）统一由
+        // ModuleDataSourceTemplate#buildDataSource 处理：原样使用 url，不硬编码 MySQL 驱动，
+        // 非 MySQL 场景（dev 的 H2 / 测试库）也走同一条路。
         return buildDataSource(env, "ctc");
     }
 
