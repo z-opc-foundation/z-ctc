@@ -1,5 +1,6 @@
 package com.zifang.ctc.web.api;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.ctc.sso.JwtUtil;
 import com.zifang.ctc.web.config.OAuthClientProperties;
 import com.zifang.ctc.web.service.OAuthAuthorizeService;
@@ -129,10 +130,10 @@ public class OAuthController {
             // 未登录 → 登录页，登录成功后回本端点（cb 参数原样带回）。
             // loginUrl 是配置里发给浏览器的地址（绝不 127.0.0.1）。
             String back = "/api/ctc/oauth/authorize?response_type=code&client_id="
-                    + URLEncoder.encode(nullSafe(clientId), StandardCharsets.UTF_8)
-                    + "&redirect_uri=" + URLEncoder.encode(nullSafe(redirectUri), StandardCharsets.UTF_8)
-                    + "&scope=" + URLEncoder.encode(nullSafe(scope), StandardCharsets.UTF_8)
-                    + "&code_challenge=" + URLEncoder.encode(nullSafe(codeChallenge), StandardCharsets.UTF_8)
+                    + URLEncoder.encode(StringUtil.nullToEmpty(clientId), StandardCharsets.UTF_8)
+                    + "&redirect_uri=" + URLEncoder.encode(StringUtil.nullToEmpty(redirectUri), StandardCharsets.UTF_8)
+                    + "&scope=" + URLEncoder.encode(StringUtil.nullToEmpty(scope), StandardCharsets.UTF_8)
+                    + "&code_challenge=" + URLEncoder.encode(StringUtil.nullToEmpty(codeChallenge), StandardCharsets.UTF_8)
                     + "&code_challenge_method=S256"
                     + (state != null ? "&state=" + URLEncoder.encode(state, StandardCharsets.UTF_8) : "");
             response.sendRedirect(loginUrl + "?cb=" + URLEncoder.encode(back, StandardCharsets.UTF_8));
@@ -196,11 +197,7 @@ public class OAuthController {
             return null;
         }
         Object userId = v.getClaims().get("userId");
-        return userId == null ? null : String.valueOf(userId);
-    }
-
-    private static String nullSafe(String s) {
-        return s == null ? "" : s;
+        return StringUtil.toString(userId);
     }
 
     /* ------------------------------------------------------------------ *
