@@ -1,6 +1,7 @@
 package com.zifang.ctc.core.ak;
 
 import com.fasterxml.jackson.core.JsonFactory;
+import com.zifang.util.core.lang.StringUtil;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
@@ -146,7 +147,7 @@ public final class AkCallPayloadSanitizer {
     }
 
     private static String identifier(String value, String field) {
-        String normalized = value == null ? "" : value.trim();
+        String normalized = StringUtil.trimToEmpty(value);
         // 2026-11-29 纳入板块动态域: 允许小写字母与中划线 (appCode 形如 z-task), 不再强制大写
         if (!normalized.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") || normalized.contains("*")) {
             throw new IllegalArgumentException("scope." + field + " 非法");

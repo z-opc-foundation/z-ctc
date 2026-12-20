@@ -1,6 +1,7 @@
 package com.zifang.generator;
 
 import java.util.Objects;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 字段DTO（修复primaryKey访问问题）
@@ -21,7 +22,7 @@ public class ColumnDTO {
         this.columnSize = Math.max(columnSize, 0);
         this.nullable = nullable;
         this.isPrimaryKey = isPrimaryKey; // 赋值给isPrimaryKey
-        this.comment = comment == null ? "" : comment.trim();
+        this.comment = StringUtil.trimToEmpty(comment);
         this.javaFieldName = underlineToCamel(this.columnName);
         this.javaType = mapDbTypeToJavaType(this.dataType);
     }

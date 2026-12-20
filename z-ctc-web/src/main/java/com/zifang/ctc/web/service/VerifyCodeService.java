@@ -1,6 +1,7 @@
 package com.zifang.ctc.web.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
+import com.zifang.util.core.lang.StringUtil;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.zifang.ctc.common.spi.CodeChannelSender;
 import com.zifang.z.meta.api.annotation.BizMethod;
@@ -216,7 +217,7 @@ public class VerifyCodeService {
      * 拼接验证码缓存键 (receiver 去首尾空格).
      */
     private static String cacheKey(String scene, String channel, String receiver) {
-        return scene + ":" + channel + ":" + (receiver == null ? "" : receiver.trim());
+        return scene + ":" + channel + ":" + (StringUtil.trimToEmpty(receiver));
     }
 }
 

@@ -145,17 +145,17 @@
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-core</artifactId>
-                <version>1.2.15</version>
+                <version>1.2.19</version>
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-parser-json</artifactId>
-                <version>1.2.15</version>
+                <version>1.2.19</version>
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-dsl-kernel</artifactId>
-                <version>1.2.15</version>
+                <version>1.2.19</version>
             </dependency>
             <!-- 自家 6 个 reactor 坐标钉 ${project.version}（z-boot README「消费模型」步骤 4）。
                  不是装饰：继承来的 DM 会改写**传递依赖**，而 fleet 的 z-ctc 那一格钉的是 repo1 上的

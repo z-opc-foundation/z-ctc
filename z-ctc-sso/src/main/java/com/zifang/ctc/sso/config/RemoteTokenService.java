@@ -45,7 +45,7 @@ public class RemoteTokenService implements TokenService {
     }
 
     public RemoteTokenService(String verifyUrl, TokenCache cache) {
-        String base = verifyUrl == null ? "" : verifyUrl.trim().replaceAll("/+$", "");
+        String base = StringUtil.trimToEmpty(verifyUrl).replaceAll("/+$", "");
         this.verifyUrl = base + "/api/ctc/authn/verify";
         this.cache = cache;
     }

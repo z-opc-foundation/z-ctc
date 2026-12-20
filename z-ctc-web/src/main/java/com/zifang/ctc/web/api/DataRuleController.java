@@ -1,6 +1,7 @@
 package com.zifang.ctc.web.api;
 
 import com.zifang.ctc.core.domain.entity.DataRuleDO;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.ctc.core.service.DataRuleService;
 import com.zifang.ctc.web.api.annotation.NoLogin;
 import com.zifang.util.core.meta.Result;
@@ -84,7 +85,7 @@ public class DataRuleController {
         Object appAttr = request.getAttribute("X-AK-App-Code");
         String akAppCode = appAttr == null ? null : String.valueOf(appAttr);
         if (akAppCode != null && !akAppCode.trim().isEmpty()
-                && !akAppCode.trim().equals(appCode == null ? "" : appCode.trim())) {
+                && !akAppCode.trim().equals(StringUtil.trimToEmpty(appCode))) {
             return Result.<List<DataRuleDO>>fail("AK 归属板块 " + akAppCode.trim()
                     + " 无权读取板块 " + appCode + " 的数据规则").code(51305);
         }
