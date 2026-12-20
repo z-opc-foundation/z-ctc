@@ -137,7 +137,7 @@ public final class AkCallPayloadSanitizer {
         }
         String domain = identifier(scope.getDomain(), "domain");
         String action = identifier(scope.getAction(), "action");
-        String resource = scope.getResource() == null ? "" : scope.getResource().trim();
+        String resource = StringUtil.trimToEmpty(scope.getResource());
         if (resource.isEmpty() || resource.length() > 512
                 || !resource.matches("[A-Za-z0-9_./:*@-]+")
                 || !wildcardAllowed(resource)) {

@@ -162,7 +162,7 @@ public class AkServiceImpl implements AkService {
         if (dup != null && dup > 0) throw new AkException(
                 AkException.AK_DUPLICATE_NAME, "同归属下 AK 名称重复: " + name);
         List<AkScope> scopes = normalizeScopes(payload.getScopesByDomain(), false);
-        String appCode = payload.getAppCode() == null ? null : payload.getAppCode().trim();
+        String appCode = StringUtil.trim(payload.getAppCode());
         if (hasText(appCode)) {
             if (!appCode.matches("[a-z0-9][a-z0-9-]{1,62}")) {
                 throw invalid("appCode 只允许小写字母/数字/中划线 (如 z-task)");
