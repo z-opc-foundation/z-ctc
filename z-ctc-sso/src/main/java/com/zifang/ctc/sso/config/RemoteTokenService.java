@@ -102,11 +102,11 @@ public class RemoteTokenService implements TokenService {
             Map<String, Object> claims = (Map<String, Object>) claimsObj;
 
             UserInfo info = new UserInfo();
-            info.setUserId(str(claims.get("userId")));
-            info.setUsername(str(claims.get("username")));
-            info.setNickname(str(claims.get("nickname")));
-            info.setTenantCode(str(claims.get("tenantCode")));
-            info.setDomainCode(str(claims.get("domainCode")));
+            info.setUserId(StringUtil.toString(claims.get("userId")));
+            info.setUsername(StringUtil.toString(claims.get("username")));
+            info.setNickname(StringUtil.toString(claims.get("nickname")));
+            info.setTenantCode(StringUtil.toString(claims.get("tenantCode")));
+            info.setDomainCode(StringUtil.toString(claims.get("domainCode")));
             info.setRoles(Collections.<String>emptySet());
             info.setPermissions(Collections.<String>emptySet());
 
@@ -122,9 +122,6 @@ public class RemoteTokenService implements TokenService {
         }
     }
 
-    private static String str(Object v) {
-        return StringUtil.toString(v);
-    }
 
     private static String read(InputStream is) throws Exception {
         BufferedReader reader = new BufferedReader(new InputStreamReader(is, "UTF-8"));
