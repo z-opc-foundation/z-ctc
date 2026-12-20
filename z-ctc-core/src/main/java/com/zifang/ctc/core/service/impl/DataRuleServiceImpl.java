@@ -48,7 +48,7 @@ public class DataRuleServiceImpl implements DataRuleService {
             throw new IllegalArgumentException("数据对象未登记: " + rule.getAppCode() + "/" + rule.getObjectCode()
                     + " (须板块先经资产自上报登记)");
         }
-        String scope = rule.getDataScope() == null ? "" : rule.getDataScope().trim().toUpperCase();
+        String scope = StringUtil.trimToEmpty(rule.getDataScope()).toUpperCase();
         if (!SCOPES.contains(scope)) {
             throw new IllegalArgumentException("dataScope 只支持 ALL/DEPT/SELF/CUSTOM");
         }
