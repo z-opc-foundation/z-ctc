@@ -4,6 +4,7 @@ import {Button, Card, Form, Input, message, Popconfirm, Select, Space, Tag} from
 import {ReloadOutlined, SearchOutlined, UndoOutlined} from '@ant-design/icons'
 import {ctcAuthorizationApi} from '../_api/ctcAuthorization'
 import {metaAppApi} from '../_api/metaApp'
+import { ListPage, listPageTableProps } from '@yuku123/z-frontend-common/ui'
 /**
  * 4A 资源管理 — 4A AUTHZ 域所有资源（权限点）的统一视图
  *
@@ -122,10 +123,8 @@ export default function ResourcePage({apiBaseURL}) {
     ]
 
     return (
-        <div style={{display: 'flex', flexDirection: 'column', gap: 0}}>
-
-            <Card size="small" style={{marginBottom: -1}} styles={{body: {padding: '12px 16px'}}}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
+        <ListPage
+            filters={
                 <Form form={searchForm} layout="inline">
                     <Form.Item name="appCode" label="应用">
                         <Select placeholder="全部应用" allowClear style={{width: 200}}
@@ -149,11 +148,13 @@ export default function ResourcePage({apiBaseURL}) {
                         </Space>
                     </Form.Item>
                 </Form>
-                <Space style={{flexShrink: 0}}>
+            }
+            actions={
+                <>
                     <Button icon={<ReloadOutlined/>} onClick={() => actionRef.current?.reload()}>刷新</Button>
-                </Space>
-                </div>
-            </Card>
+                </>
+            }
+            >
 
             <ProTable
                 actionRef={actionRef}
@@ -161,13 +162,9 @@ export default function ResourcePage({apiBaseURL}) {
                 columns={columns}
                 request={request_}
                 params={searchParams}
-                search={false}
-                size="small"
-                options={false}
-                toolBarRender={false}
-                pagination={{pageSize: 15, showSizeChanger: true, showTotal: t => `共 ${t} 条`}}
+                {...listPageTableProps}
                 dateFormatter="string"
             />
-        </div>
+        </ListPage>
     )
 }

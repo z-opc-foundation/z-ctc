@@ -29,7 +29,7 @@ import {
 import dayjs from 'dayjs'
 import {ctcAcAccountApi, ctcAcLoginLogApi, configureApiBaseURL} from './api'
 import {userPermissionApi} from '../_api/userPermission'
-import { ListTable, SearchInput } from '@yuku123/z-frontend-common/ui'
+import { ListTable, SearchInput, ListPage, listPageTableProps } from '@yuku123/z-frontend-common/ui'
 
 const {Text} = Typography
 /**
@@ -452,11 +452,9 @@ export default function AccountManagement({apiBaseURL}) {
     ]
 
     return (
-        <div style={{display: 'flex', flexDirection: 'column', gap: 0}}>
-
-            <Card size="small" style={{marginBottom: -1}} styles={{body: {padding: '12px 16px'}}}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
-                    <Form form={searchForm} layout="inline">
+        <ListPage
+            filters={
+                <Form form={searchForm} layout="inline">
                     <Form.Item name="username" label="用户名">
                         <SearchInput
                             placeholder="请输入用户名"
@@ -480,20 +478,22 @@ export default function AccountManagement({apiBaseURL}) {
                         </Button>
                     </Form.Item>
                 </Form>
-                    <Space style={{flexShrink: 0}}>
-                        <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateOpen(true)}>
-                            新增
-                        </Button>
-                        <Button danger icon={<DeleteOutlined/>} disabled={selectedRowKeys.length === 0}
-                                onClick={handleBatchDelete}>
-                            批量停用
-                        </Button>
-                        <Button icon={<DownloadOutlined/>} onClick={handleExport}>
-                            导出
-                        </Button>
-                    </Space>
-                </div>
-            </Card>
+            }
+            actions={
+                <>
+                    <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateOpen(true)}>
+                        新增
+                    </Button>
+                    <Button danger icon={<DeleteOutlined/>} disabled={selectedRowKeys.length === 0}
+                            onClick={handleBatchDelete}>
+                        批量停用
+                    </Button>
+                    <Button icon={<DownloadOutlined/>} onClick={handleExport}>
+                        导出
+                    </Button>
+                </>
+            }
+        >
 
             <ProTable
                 actionRef={actionRef}
@@ -501,11 +501,7 @@ export default function AccountManagement({apiBaseURL}) {
                 columns={columns}
                 request={request_}
                 params={searchParams}
-                search={false}
-                size="small"
-                options={false}
-                toolBarRender={false}
-                pagination={{pageSize: 10, showSizeChanger: true, showTotal: t => `共 ${t} 条`}}
+                {...listPageTableProps}
                 dateFormatter="string"
                 rowSelection={{
                     selectedRowKeys,
@@ -716,6 +712,6 @@ export default function AccountManagement({apiBaseURL}) {
                     />
                 )}
             </Drawer>
-        </div>
+        </ListPage>
     )
 }

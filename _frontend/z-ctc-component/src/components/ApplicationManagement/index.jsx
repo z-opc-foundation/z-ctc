@@ -12,7 +12,7 @@ import {
 import dayjs from 'dayjs'
 import {ctcAuthorizationApi, metaAppApi} from './api'
 import {configureApiBaseURL} from '../_api/base'
-import { EmptyState } from '@yuku123/z-frontend-common/ui'
+import { EmptyState, ListPage, listPageTableProps } from '@yuku123/z-frontend-common/ui'
 /**
  * 应用管理 (4A-AUTHZ) — split-panel 布局
  *
@@ -364,11 +364,9 @@ export default function ApplicationManagement({apiBaseURL}) {
     }
 
     return (
-        <div style={{display: 'flex', flexDirection: 'column', gap: 0}}>
-
-            <Card size="small" style={{marginBottom: -1}} styles={{body: {padding: '12px 16px'}}}>
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
-                    <Form form={searchForm} layout="inline" size="small">
+        <ListPage
+            filters={
+                <Form form={searchForm} layout="inline">
                         <Form.Item name="appCode" label="应用编码" style={{marginBottom: 8}}>
                             <Input placeholder="搜索" allowClear/>
                         </Form.Item>
@@ -381,27 +379,25 @@ export default function ApplicationManagement({apiBaseURL}) {
                                 <Button icon={<UndoOutlined/>} onClick={handleResetSearch}>重置</Button>
                             </Space>
                         </Form.Item>
-                    </Form>
-                    <Space style={{flexShrink: 0}}>
+            </Form>
+            }
+            actions={
+                <>
                         <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateAppOpen(true)}>新增应用</Button>
                         <Button icon={<ReloadOutlined/>} onClick={() => {
                             actionRef.current?.reload()
                             if (selectedApp?.appCode) refreshResources(selectedApp.appCode)
                         }}>刷新</Button>
-                    </Space>
-                </div>
-            </Card>
+                </>
+            }
+            >
 
             <ProTable
                 actionRef={actionRef}
                 rowKey="id"
                 columns={appColumns}
                 request={request_}
-                search={false}
-                size="small"
-                options={false}
-                toolBarRender={false}
-                pagination={{pageSize: 10, showSizeChanger: true, showTotal: t => `共 ${t} 条`}}
+                {...listPageTableProps}
                 onRow={(record) => ({
                     onClick: () => openAppDetail(record),
                     style: {cursor: 'pointer'},
@@ -524,6 +520,6 @@ export default function ApplicationManagement({apiBaseURL}) {
                     </Form.Item>
                 </Form>
             </Modal>
-        </div>
+        </ListPage>
     )
 }
