@@ -261,7 +261,7 @@ export default function DictPage({apiBaseURL}) {
                         cardExtra={
                             <Space>
                                 <Button size="small" icon={<PlusOutlined/>} onClick={openCreateEntry}
-                                        disabled={!selectedCategory}>新增条目</Button>
+                                        disabled={!selectedCategory}>新增</Button>
                                 <Button size="small" icon={<ReloadOutlined/>}
                                         disabled={!selectedCategory}
                                         onClick={() => selectedCategory && loadEntries(selectedCategory.catCode)}/>

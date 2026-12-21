@@ -279,7 +279,7 @@ export default function MyTenant({apiBaseURL}) {
                             disabled={!activeCode}
                             onClick={openCreate}
                         >
-                            新增域
+                            新增
                         </Button>
                     </Space>
                 }

@@ -383,7 +383,7 @@ export default function ApplicationManagement({apiBaseURL}) {
             }
             actions={
                 <>
-                        <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateAppOpen(true)}>新增应用</Button>
+                        <Button type="primary" icon={<PlusOutlined/>} onClick={() => setCreateAppOpen(true)}>新增</Button>
                         <Button icon={<ReloadOutlined/>} onClick={() => {
                             actionRef.current?.reload()
                             if (selectedApp?.appCode) refreshResources(selectedApp.appCode)
