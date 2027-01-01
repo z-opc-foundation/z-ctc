@@ -4,7 +4,9 @@ import com.zifang.ctc.core.domain.entity.TenantDO;
 import com.zifang.ctc.core.init.TenantInitContext;
 import com.zifang.ctc.core.init.TenantInitOrchestrator;
 import com.zifang.ctc.core.init.TenantInitReport;
+import com.zifang.ctc.core.service.PlatformAdminService;
 import com.zifang.ctc.core.service.TenantService;
+import com.zifang.ctc.core.tenant.TenantContext;
 import com.zifang.util.core.meta.Result;
 import com.zifang.util.core.meta.ResultCode;
 import com.zifang.z.meta.api.annotation.BizApi;
@@ -30,7 +32,7 @@ import java.util.stream.Collectors;
  *   <li>调试: 排查 init 流程, 看 Report</li>
  * </ul>
  *
- * <p>权限: TODO - 应该加 admin 角色校验. 目前只受 SSO 拦截, 登录即可访问.
+ * <p>权限: 全部端点要求平台管理员 (判定口径见 {@link PlatformAdminService}), 非平台管理员一律 403.
  *
  * <p>端点:
  * <ul>
@@ -47,10 +49,21 @@ public class TenantInitAdminController {
 
     private final TenantService tenantService;
     private final TenantInitOrchestrator tenantInitOrchestrator;
+    private final PlatformAdminService platformAdminService;
 
-    public TenantInitAdminController(TenantService tenantService, TenantInitOrchestrator tenantInitOrchestrator) {
+    public TenantInitAdminController(TenantService tenantService, TenantInitOrchestrator tenantInitOrchestrator,
+                                     PlatformAdminService platformAdminService) {
         this.tenantService = tenantService;
         this.tenantInitOrchestrator = tenantInitOrchestrator;
+        this.platformAdminService = platformAdminService;
+    }
+
+    private boolean isPlatformAdmin() {
+        return platformAdminService.isPlatformAdmin(TenantContext.getUserId());
+    }
+
+    private <T> Result<T> forbidden() {
+        return Result.<T>fail("需要平台管理员权限").code(ResultCode.REQ_REJECT.getCode());
     }
 
     /**
@@ -59,6 +72,9 @@ public class TenantInitAdminController {
     @PostMapping("/reinit/{tenantCode}")
     @BizApi(summary = "重跑指定租户的所有 TenantInitializer. 幂等", description = "重跑指定租户的所有 TenantInitializer. 幂等.", tags = { "z-ctc" })
     public Result<TenantInitReport> reinit(@PathVariable("tenantCode") @BizParam(name = "tenantCode", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String tenantCode) {
+        if (!isPlatformAdmin()) {
+            return forbidden();
+        }
         if (tenantCode == null || tenantCode.isEmpty()) {
             return Result.<TenantInitReport>fail("tenantCode 必填").code(ResultCode.PARAM_VALID_ERROR.getCode());
         }
@@ -81,6 +97,9 @@ public class TenantInitAdminController {
     @PostMapping("/reinit-all")
     @BizApi(summary = "重跑所有租户. 运维场景: 加了新 Initializer 后批量补", description = "重跑所有租户. 运维场景: 加了新 Initializer 后批量补. 每个租户独立 try/catch, 一个失败不影响其他.", tags = { "z-ctc" })
     public Result<List<TenantInitReport>> reinitAll() {
+        if (!isPlatformAdmin()) {
+            return forbidden();
+        }
         List<TenantDO> all = tenantService.listAll();
         log.info("[TenantInit-Admin] 手动重跑所有租户初始化: 总数={}", all.size());
         List<TenantInitReport> reports = all.stream().map(t -> {
@@ -107,6 +126,9 @@ public class TenantInitAdminController {
     @org.springframework.web.bind.annotation.GetMapping("/status")
     @BizApi(summary = "查看已注册的 Initializer 列表 (用于排错 / 文档展示)", description = "查看已注册的 Initializer 列表 (用于排错 / 文档展示).", tags = { "z-ctc" })
     public Result<List<InitializerInfo>> status() {
+        if (!isPlatformAdmin()) {
+            return forbidden();
+        }
         List<InitializerInfo> list = tenantInitOrchestrator.listInitializers().stream()
                 .map(i -> new InitializerInfo(i.moduleName(), i.order(), i.getClass().getSimpleName()))
                 .collect(Collectors.toList());
