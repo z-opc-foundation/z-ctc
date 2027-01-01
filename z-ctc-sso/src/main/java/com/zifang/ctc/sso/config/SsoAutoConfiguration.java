@@ -10,6 +10,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.FullyQualifiedAnnotationBeanNameGenerator;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -18,7 +19,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 @EnableConfigurationProperties(SsoProperties.class)
-@ComponentScan("com.zifang.ctc.sso")
+@ComponentScan(value = "com.zifang.ctc.sso", nameGenerator = FullyQualifiedAnnotationBeanNameGenerator.class)
 public class SsoAutoConfiguration implements WebMvcConfigurer {
 
     private static final Logger log = LogManager.getLogger(SsoAutoConfiguration.class);
