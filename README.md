@@ -184,6 +184,8 @@ MySQL 8 直连需 `allowPublicKeyRetrieval=true`，通过 `druid.connection-prop
 | `sso.ctc-base-url` | — | 4A 中心 base URL；配了 = 本进程是消费方（走 `RemoteTokenService`），留空 = 本进程自己就是 4A 中心（走 `LocalTokenService`） |
 | `sso.domain-overrides` | — | 域名 → 租户/域 覆盖规则 |
 | `sso.jwt-secret` | `SSO_JWT_SECRET` | HS256 签名密钥（`SsoProperties.jwtSecret`，默认空串） |
+| `sso.internal-token` | — | 服务间内部调用令牌（默认空串；非空且路径命中白名单时，携带 `X-Z-Internal-Token` 头且恒定时间比对通过的请求免登录放行；值由环境变量注入，勿入库） |
+| `sso.internal-token-paths` | — | 允许上述内部令牌放行的 Ant 路径白名单（默认空列表；为空时内部令牌不生效） |
 | `sso.cookie-domain` | `SSO_COOKIE_DOMAIN` | `sso_token` cookie 落到的根域。yml 默认 `.zopc.local`；生产必须换成真实根域（如 `.your-domain.com`），留当前 host 会导致跨子域不发 cookie → 鉴权失败 → 反复重定向登录 |
 | `sso.cookie-secure` | `SSO_COOKIE_SECURE` | HTTPS 部署置 true（yml 默认 `false`） |
 | `sso.session-context-cookie-name` | — | 会话上下文 cookie 名，默认 `sso_ctx`。**可读**（非 HttpOnly）且只放租户码：前端首屏靠它同步拿到租户，省掉一次 whoami 往返；登录/切租户/whoami 时下发，登出时清除 |
