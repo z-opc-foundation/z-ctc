@@ -110,7 +110,10 @@ public class RemoteTokenService implements TokenService {
             info.setRoles(Collections.<String>emptySet());
             info.setPermissions(Collections.<String>emptySet());
 
-            cache.put(token, info);
+            // 临时账号 token 不缓存：关闭/吊销需要每次回到 4A 中心复核
+            if (!Boolean.TRUE.equals(claims.get("tempAccount"))) {
+                cache.put(token, info);
+            }
             return info;
         } catch (Exception e) {
             log.warn("[SSO] 4A 中心验签异常，按未登录处理: {}", e.toString());

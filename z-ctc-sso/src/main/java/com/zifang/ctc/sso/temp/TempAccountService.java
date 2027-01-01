@@ -1,7 +1,6 @@
 package com.zifang.ctc.sso.temp;
 
 import com.zifang.ctc.sso.JwtUtil;
-import com.zifang.ctc.sso.model.UserInfo;
 import com.zifang.z.meta.api.annotation.BizMethod;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -37,7 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>admin 调用 {@link #openTempAccount(String, String, long, String)} 拿到 token + record</li>
  *   <li>业务方把 token 下发给临时用户</li>
  *   <li>临时用户用 token 走正常登录链路, SsoInterceptor → TokenService.verifyToken → JwtUtil 校验通过</li>
- *   <li>过期后 verifyToken 仍然会通过 JwtUtil 校验 (JwtUtil 不感知临时账号有效期), 业务方需在 SsoInterceptor 之前调用 {@link #isValid(String)} 二次校验 (TODO 业务接入)</li>
+ *   <li>过期由 JWT 的 exp 声明兜底; 关闭/吊销由 {@link #isTokenAllowed(String, java.util.Map)} 接入 LocalTokenService 与 authn/verify 校验</li>
  * </ol>
  */
 @Service
@@ -72,12 +71,9 @@ public class TempAccountService {
         long now = System.currentTimeMillis();
         long expireAt = now + ttlMillis;
 
-        UserInfo userInfo = new UserInfo();
-        userInfo.setUserId(subject);
-        userInfo.setUsername("temp_" + subject);
-        userInfo.setNickname("临时账号-" + subject);
-
-        String token = jwtUtil.generateToken(buildClaims(recordId, openedBy, reason), ttlMillis / 1000);
+        String username = "temp_" + subject;
+        String nickname = "临时账号-" + subject;
+        String token = jwtUtil.generateToken(buildClaims(recordId, openedBy, reason, subject, username, nickname), ttlMillis / 1000);
 
         TempAccountRecord record = new TempAccountRecord();
         record.recordId = recordId;
@@ -127,6 +123,21 @@ public class TempAccountService {
     }
 
     /**
+     * 统一 token 放行判定: 普通 token 直接放行; 临时账号 token 必须仍在有效记录表中
+     * (未关闭且未过期). 供 LocalTokenService 与 authn/verify 复用, 避免各链路分别遗漏.
+     *
+     * @param token 已通过 JwtUtil 验签的 token
+     * @param claims 验签得到的 claims
+     * @return true 表示允许继续使用, false 表示临时账号已关闭或过期
+     */
+    public boolean isTokenAllowed(String token, Map<String, Object> claims) {
+        if (claims == null || !Boolean.TRUE.equals(claims.get("tempAccount"))) {
+            return true;
+        }
+        return isValid(token);
+    }
+
+    /**
      * 查询临时账号记录. 仅供业务方审计使用.
      */
     @BizMethod(name = "查询临时账号记录. 仅供业务方审计使用", module = "z-ctc", description = "查询临时账号记录. 仅供业务方审计使用.", operation = BizMethod.Operation.QUERY)
@@ -142,12 +153,16 @@ public class TempAccountService {
         records.clear();
     }
 
-    private Map<String, Object> buildClaims(String recordId, String openedBy, String reason) {
+    private Map<String, Object> buildClaims(String recordId, String openedBy, String reason, String subject,
+                               String username, String nickname) {
         Map<String, Object> claims = new java.util.HashMap<String, Object>();
         claims.put("tempAccount", true);
         claims.put("recordId", recordId);
         claims.put("openedBy", openedBy);
         claims.put("reason", reason);
+        claims.put("userId", subject);
+        claims.put("username", username);
+        claims.put("nickname", nickname);
         return claims;
     }
 

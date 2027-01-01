@@ -24,6 +24,7 @@ import com.zifang.ctc.sso.config.SsoContext;
 import com.zifang.ctc.sso.config.SsoInterceptor;
 import com.zifang.ctc.sso.config.SsoProperties;
 import com.zifang.ctc.sso.model.UserInfo;
+import com.zifang.ctc.sso.temp.TempAccountService;
 import com.zifang.ctc.web.api.request.LoginRequest;
 import com.zifang.ctc.web.api.request.SwitchTenantRequest;
 import com.zifang.ctc.web.api.response.MyTenantsResult;
@@ -143,6 +144,10 @@ public class AuthnController {
     /** 平台管理员判定 (平台级租户管理面板): AccountVO.isPlatformAdmin 由它填充. */
     @Autowired(required = false)
     private com.zifang.ctc.core.service.PlatformAdminService platformAdminService;
+
+    /** 临时账号吊销表: 关闭后的临时 token 不允许继续通过 verify / whoami. */
+    @Autowired(required = false)
+    private TempAccountService tempAccountService;
 
     /**
      * 给 AccountVO 填充平台管理员标志 (null 安全: 判定服务未装配时置 false).
@@ -333,6 +338,9 @@ public class AuthnController {
         if (!v.isValid()) {
             return Result.<VerifyResponseVO>fail("token 无效: " + v.getErrorMessage()).code(401);
         }
+        if (isRevokedTempToken(token, v.getClaims())) {
+            return Result.<VerifyResponseVO>fail("临时账号已关闭或过期").code(401);
+        }
         return Result.success(new VerifyResponseVO(v.getClaims(), true));
     }
 
@@ -451,6 +459,13 @@ public class AuthnController {
         }
     }
 
+    private boolean isRevokedTempToken(String token, java.util.Map<String, Object> claims) {
+        if (claims == null || !Boolean.TRUE.equals(claims.get("tempAccount"))) {
+            return false;
+        }
+        return tempAccountService == null || !tempAccountService.isTokenAllowed(token, claims);
+    }
+
     /**
      * 从 Authorization / Cookie 中解析 token, 验证后构造 UserInfo.
      * <p>顺序: Authorization Bearer > Cookie (按 sso.token-cookie-names 顺序) > ?token= 参数
@@ -466,7 +481,7 @@ public class AuthnController {
             return null;
         }
         JwtUtil.VerificationResult v = jwtUtil.verifyToken(token);
-        if (!v.isValid()) {
+        if (!v.isValid() || isRevokedTempToken(token, v.getClaims())) {
             return null;
         }
         java.util.Map<String, Object> claims = v.getClaims();

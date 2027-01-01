@@ -38,12 +38,13 @@ public class SsoAutoConfiguration implements WebMvcConfigurer {
 
     @Bean
     @ConditionalOnMissingBean
-    public TokenService tokenService(SsoProperties ssoProperties, JwtUtil jwtUtil) {
+    public TokenService tokenService(SsoProperties ssoProperties, JwtUtil jwtUtil,
+                                     org.springframework.beans.factory.ObjectProvider<com.zifang.ctc.sso.temp.TempAccountService> tempProvider) {
         // sso.ctc-base-url 配了 = 本进程是消费方，登录态交回 4A 中心判；
         // 留空 = 本进程自己就是 4A 中心（all-in-one），本地验签。
         TokenService svc = ssoProperties.isRemoteCtc()
                 ? new RemoteTokenService(ssoProperties)
-                : new LocalTokenService(jwtUtil);
+                : new LocalTokenService(jwtUtil, tempProvider.getIfAvailable());
         // FEATURE057: 注入到 SsoContext 静态字段, 让 controller 端 (e.g. TeamCurrentUserResolver)
         // 能直接调用 SsoContext.verifyTokenFromCookie(token) 验证 cookie 中的 JWT.
         SsoContext.init(svc);

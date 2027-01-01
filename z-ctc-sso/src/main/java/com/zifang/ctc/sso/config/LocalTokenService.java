@@ -2,6 +2,7 @@ package com.zifang.ctc.sso.config;
 
 import com.zifang.ctc.sso.JwtUtil;
 import com.zifang.ctc.sso.model.UserInfo;
+import com.zifang.ctc.sso.temp.TempAccountService;
 
 /**
  * 本地 Token 验证服务 - 直接用 JwtUtil 验证，不走 HTTP 调用
@@ -10,9 +11,15 @@ import com.zifang.ctc.sso.model.UserInfo;
 public class LocalTokenService implements TokenService {
 
     private final JwtUtil jwtUtil;
+    private final TempAccountService tempAccountService;
 
     public LocalTokenService(JwtUtil jwtUtil) {
+        this(jwtUtil, null);
+    }
+
+    public LocalTokenService(JwtUtil jwtUtil, TempAccountService tempAccountService) {
         this.jwtUtil = jwtUtil;
+        this.tempAccountService = tempAccountService;
     }
 
     @Override
@@ -26,6 +33,11 @@ public class LocalTokenService implements TokenService {
                 return null;
             }
             java.util.Map<String, Object> claims = result.getClaims();
+            if (Boolean.TRUE.equals(claims.get("tempAccount"))) {
+                if (tempAccountService == null || !tempAccountService.isTokenAllowed(token, claims)) {
+                    return null;
+                }
+            }
             UserInfo userInfo = new UserInfo();
             userInfo.setUserId(String.valueOf(claims.getOrDefault("userId", "")));
             userInfo.setUsername(String.valueOf(claims.getOrDefault("username", "")));
